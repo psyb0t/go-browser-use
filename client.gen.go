@@ -3340,23 +3340,19 @@ type ClientInterface interface {
 
 	// ListBrowserSessionsBrowsersGet List Browser Sessions
 	//
-	// Get paginated list of browser sessions with optional status filtering.
+	// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 	//
 	// List responses intentionally omit per-session presigned recording URLs
-	// (`recording_url` is always `null` here). Each recording URL requires a
-	// synchronous boto3 SigV4 signing call (plus an S3 HEAD) that holds the GIL
-	// and blocks the event loop. With page_size up to the max this CPU-pegs the
-	// worker and starves the DB pool, cascading into pool exhaustion across the
-	// fleet. Clients should fetch the recording URL on demand via
+	// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
 	// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-	// session. Mirrors the v3 sessions list fix (ENG-4904, PR #4621).
+	// session.
 	//
 	// Corresponds with GET /browsers (the `ListBrowserSessionsBrowsersGet` operationId).
 	ListBrowserSessionsBrowsersGet(ctx context.Context, params *ListBrowserSessionsBrowsersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateBrowserSessionBrowsersPostWithBody Create Browser Session
 	//
-	// Create a new browser session.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
@@ -3376,7 +3372,7 @@ type ClientInterface interface {
 
 	// CreateBrowserSessionBrowsersPost Create Browser Session
 	//
-	// Create a new browser session.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
@@ -3403,7 +3399,7 @@ type ClientInterface interface {
 
 	// UpdateBrowserSessionBrowsersSessionIdPatchWithBody Update Browser Session
 	//
-	// Stop a browser session.
+	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
 	// **Refund:** When you stop a session, unused time is automatically refunded.
 	// If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -3416,7 +3412,7 @@ type ClientInterface interface {
 
 	// UpdateBrowserSessionBrowsersSessionIdPatch Update Browser Session
 	//
-	// Stop a browser session.
+	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
 	// **Refund:** When you stop a session, unused time is automatically refunded.
 	// If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -3440,10 +3436,14 @@ type ClientInterface interface {
 
 	// GetBrowserSessionProxyBrowsersSessionIdProxyGet Get Browser Proxy
 	//
+	// Return the current proxy of a running standalone browser: `mode`, `country` and `exitIp`.
+	//
 	// Corresponds with GET /browsers/{session_id}/proxy (the `GetBrowserSessionProxyBrowsersSessionIdProxyGet` operationId).
 	GetBrowserSessionProxyBrowsersSessionIdProxyGet(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBody Update Browser Proxy
+	//
+	// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3451,6 +3451,8 @@ type ClientInterface interface {
 	UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBody(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch Update Browser Proxy
+	//
+	// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3674,10 +3676,14 @@ type ClientInterface interface {
 
 	// ListRunsRunsGet List Runs
 	//
+	// List runs, paginated with `limit` (default 50) and `cursor`. Pass `sessionId` to list one session's runs.
+	//
 	// Corresponds with GET /runs (the `ListRunsRunsGet` operationId).
 	ListRunsRunsGet(ctx context.Context, params *ListRunsRunsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateRunRunsPostWithBody Create Run
+	//
+	// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3686,12 +3692,16 @@ type ClientInterface interface {
 
 	// CreateRunRunsPost Create Run
 	//
+	// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
+	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /runs (the `CreateRunRunsPost` operationId).
 	CreateRunRunsPost(ctx context.Context, body CreateRunRunsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetRunRunsRunIdGet Get Run
+	//
+	// The full result of a run. Poll `GET /runs/{run_id}/status` until terminal, then fetch this once.
 	//
 	// Corresponds with GET /runs/{run_id} (the `GetRunRunsRunIdGet` operationId).
 	GetRunRunsRunIdGet(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4021,6 +4031,8 @@ type ClientInterface interface {
 
 	// GetWorkspaceWorkspacesWorkspaceIdGet Get Workspace
 	//
+	// Get a workspace: its `id`, `name`, `archived` flag and timestamps.
+	//
 	// Corresponds with GET /workspaces/{workspace_id} (the `GetWorkspaceWorkspacesWorkspaceIdGet` operationId).
 	GetWorkspaceWorkspacesWorkspaceIdGet(ctx context.Context, workspaceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -4088,16 +4100,12 @@ type ClientInterface interface {
 
 // ListBrowserSessionsBrowsersGet List Browser Sessions
 //
-// Get paginated list of browser sessions with optional status filtering.
+// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 //
 // List responses intentionally omit per-session presigned recording URLs
-// (`recording_url` is always `null` here). Each recording URL requires a
-// synchronous boto3 SigV4 signing call (plus an S3 HEAD) that holds the GIL
-// and blocks the event loop. With page_size up to the max this CPU-pegs the
-// worker and starves the DB pool, cascading into pool exhaustion across the
-// fleet. Clients should fetch the recording URL on demand via
+// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
 // `GET /browsers/{session_id}`, which signs exactly one URL for a single
-// session. Mirrors the v3 sessions list fix (ENG-4904, PR #4621).
+// session.
 //
 // Corresponds with GET /browsers (the `ListBrowserSessionsBrowsersGet` operationId).
 func (c *Client) ListBrowserSessionsBrowsersGet(ctx context.Context, params *ListBrowserSessionsBrowsersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -4114,7 +4122,7 @@ func (c *Client) ListBrowserSessionsBrowsersGet(ctx context.Context, params *Lis
 
 // CreateBrowserSessionBrowsersPostWithBody Create Browser Session
 //
-// Create a new browser session.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
@@ -4144,7 +4152,7 @@ func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, c
 
 // CreateBrowserSessionBrowsersPost Create Browser Session
 //
-// Create a new browser session.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
@@ -4191,7 +4199,7 @@ func (c *Client) GetBrowserSessionBrowsersSessionIdGet(ctx context.Context, sess
 
 // UpdateBrowserSessionBrowsersSessionIdPatchWithBody Update Browser Session
 //
-// Stop a browser session.
+// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
 // **Refund:** When you stop a session, unused time is automatically refunded.
 // If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -4214,7 +4222,7 @@ func (c *Client) UpdateBrowserSessionBrowsersSessionIdPatchWithBody(ctx context.
 
 // UpdateBrowserSessionBrowsersSessionIdPatch Update Browser Session
 //
-// Stop a browser session.
+// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
 // **Refund:** When you stop a session, unused time is automatically refunded.
 // If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -4258,6 +4266,8 @@ func (c *Client) ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGet(ctx co
 
 // GetBrowserSessionProxyBrowsersSessionIdProxyGet Get Browser Proxy
 //
+// Return the current proxy of a running standalone browser: `mode`, `country` and `exitIp`.
+//
 // Corresponds with GET /browsers/{session_id}/proxy (the `GetBrowserSessionProxyBrowsersSessionIdProxyGet` operationId).
 func (c *Client) GetBrowserSessionProxyBrowsersSessionIdProxyGet(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetBrowserSessionProxyBrowsersSessionIdProxyGetRequest(c.Server, sessionId)
@@ -4272,6 +4282,8 @@ func (c *Client) GetBrowserSessionProxyBrowsersSessionIdProxyGet(ctx context.Con
 }
 
 // UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBody Update Browser Proxy
+//
+// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 //
 // Takes any type of body and a specified content type.
 //
@@ -4289,6 +4301,8 @@ func (c *Client) UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBody(ct
 }
 
 // UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch Update Browser Proxy
+//
+// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -4752,6 +4766,8 @@ func (c *Client) UpdateProfileProfilesProfileIdPatch(ctx context.Context, profil
 
 // ListRunsRunsGet List Runs
 //
+// List runs, paginated with `limit` (default 50) and `cursor`. Pass `sessionId` to list one session's runs.
+//
 // Corresponds with GET /runs (the `ListRunsRunsGet` operationId).
 func (c *Client) ListRunsRunsGet(ctx context.Context, params *ListRunsRunsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListRunsRunsGetRequest(c.Server, params)
@@ -4766,6 +4782,8 @@ func (c *Client) ListRunsRunsGet(ctx context.Context, params *ListRunsRunsGetPar
 }
 
 // CreateRunRunsPostWithBody Create Run
+//
+// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
 //
 // Takes any type of body and a specified content type.
 //
@@ -4784,6 +4802,8 @@ func (c *Client) CreateRunRunsPostWithBody(ctx context.Context, contentType stri
 
 // CreateRunRunsPost Create Run
 //
+// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
+//
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /runs (the `CreateRunRunsPost` operationId).
@@ -4800,6 +4820,8 @@ func (c *Client) CreateRunRunsPost(ctx context.Context, body CreateRunRunsPostJS
 }
 
 // GetRunRunsRunIdGet Get Run
+//
+// The full result of a run. Poll `GET /runs/{run_id}/status` until terminal, then fetch this once.
 //
 // Corresponds with GET /runs/{run_id} (the `GetRunRunsRunIdGet` operationId).
 func (c *Client) GetRunRunsRunIdGet(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -5418,6 +5440,8 @@ func (c *Client) DeleteWorkspaceWorkspacesWorkspaceIdDelete(ctx context.Context,
 }
 
 // GetWorkspaceWorkspacesWorkspaceIdGet Get Workspace
+//
+// Get a workspace: its `id`, `name`, `archived` flag and timestamps.
 //
 // Corresponds with GET /workspaces/{workspace_id} (the `GetWorkspaceWorkspacesWorkspaceIdGet` operationId).
 func (c *Client) GetWorkspaceWorkspacesWorkspaceIdGet(ctx context.Context, workspaceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -8271,16 +8295,12 @@ type ClientWithResponsesInterface interface {
 
 	// ListBrowserSessionsBrowsersGetWithResponse List Browser Sessions
 	//
-	// Get paginated list of browser sessions with optional status filtering.
+	// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 	//
 	// List responses intentionally omit per-session presigned recording URLs
-	// (`recording_url` is always `null` here). Each recording URL requires a
-	// synchronous boto3 SigV4 signing call (plus an S3 HEAD) that holds the GIL
-	// and blocks the event loop. With page_size up to the max this CPU-pegs the
-	// worker and starves the DB pool, cascading into pool exhaustion across the
-	// fleet. Clients should fetch the recording URL on demand via
+	// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
 	// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-	// session. Mirrors the v3 sessions list fix (ENG-4904, PR #4621).
+	// session.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -8289,7 +8309,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateBrowserSessionBrowsersPostWithBodyWithResponse Create Browser Session
 	//
-	// Create a new browser session.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
@@ -8309,7 +8329,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateBrowserSessionBrowsersPostWithResponse Create Browser Session
 	//
-	// Create a new browser session.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
@@ -8338,7 +8358,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateBrowserSessionBrowsersSessionIdPatchWithBodyWithResponse Update Browser Session
 	//
-	// Stop a browser session.
+	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
 	// **Refund:** When you stop a session, unused time is automatically refunded.
 	// If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -8351,7 +8371,7 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateBrowserSessionBrowsersSessionIdPatchWithResponse Update Browser Session
 	//
-	// Stop a browser session.
+	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
 	// **Refund:** When you stop a session, unused time is automatically refunded.
 	// If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -8377,6 +8397,8 @@ type ClientWithResponsesInterface interface {
 
 	// GetBrowserSessionProxyBrowsersSessionIdProxyGetWithResponse Get Browser Proxy
 	//
+	// Return the current proxy of a running standalone browser: `mode`, `country` and `exitIp`.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /browsers/{session_id}/proxy (the `GetBrowserSessionProxyBrowsersSessionIdProxyGet` operationId).
@@ -8384,12 +8406,16 @@ type ClientWithResponsesInterface interface {
 
 	// UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBodyWithResponse Update Browser Proxy
 	//
+	// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PATCH /browsers/{session_id}/proxy (the `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch` operationId).
 	UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBodyWithResponse(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse, error)
 
 	// UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithResponse Update Browser Proxy
+	//
+	// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -8641,12 +8667,16 @@ type ClientWithResponsesInterface interface {
 
 	// ListRunsRunsGetWithResponse List Runs
 	//
+	// List runs, paginated with `limit` (default 50) and `cursor`. Pass `sessionId` to list one session's runs.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /runs (the `ListRunsRunsGet` operationId).
 	ListRunsRunsGetWithResponse(ctx context.Context, params *ListRunsRunsGetParams, reqEditors ...RequestEditorFn) (*ListRunsRunsGetResponse, error)
 
 	// CreateRunRunsPostWithBodyWithResponse Create Run
+	//
+	// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -8655,12 +8685,16 @@ type ClientWithResponsesInterface interface {
 
 	// CreateRunRunsPostWithResponse Create Run
 	//
+	// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
+	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /runs (the `CreateRunRunsPost` operationId).
 	CreateRunRunsPostWithResponse(ctx context.Context, body CreateRunRunsPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateRunRunsPostResponse, error)
 
 	// GetRunRunsRunIdGetWithResponse Get Run
+	//
+	// The full result of a run. Poll `GET /runs/{run_id}/status` until terminal, then fetch this once.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -9027,6 +9061,8 @@ type ClientWithResponsesInterface interface {
 	DeleteWorkspaceWorkspacesWorkspaceIdDeleteWithResponse(ctx context.Context, workspaceId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeleteWorkspaceWorkspacesWorkspaceIdDeleteResponse, error)
 
 	// GetWorkspaceWorkspacesWorkspaceIdGetWithResponse Get Workspace
+	//
+	// Get a workspace: its `id`, `name`, `archived` flag and timestamps.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -11915,16 +11951,12 @@ func (r GetWorkspaceSizeWorkspacesWorkspaceIdSizeGetResponse) ContentType() stri
 
 // ListBrowserSessionsBrowsersGetWithResponse List Browser Sessions
 //
-// Get paginated list of browser sessions with optional status filtering.
+// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 //
 // List responses intentionally omit per-session presigned recording URLs
-// (`recording_url` is always `null` here). Each recording URL requires a
-// synchronous boto3 SigV4 signing call (plus an S3 HEAD) that holds the GIL
-// and blocks the event loop. With page_size up to the max this CPU-pegs the
-// worker and starves the DB pool, cascading into pool exhaustion across the
-// fleet. Clients should fetch the recording URL on demand via
+// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
 // `GET /browsers/{session_id}`, which signs exactly one URL for a single
-// session. Mirrors the v3 sessions list fix (ENG-4904, PR #4621).
+// session.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -11939,7 +11971,7 @@ func (c *ClientWithResponses) ListBrowserSessionsBrowsersGetWithResponse(ctx con
 
 // CreateBrowserSessionBrowsersPostWithBodyWithResponse Create Browser Session
 //
-// Create a new browser session.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
@@ -11965,7 +11997,7 @@ func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithBodyWithRespon
 
 // CreateBrowserSessionBrowsersPostWithResponse Create Browser Session
 //
-// Create a new browser session.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
@@ -12006,7 +12038,7 @@ func (c *ClientWithResponses) GetBrowserSessionBrowsersSessionIdGetWithResponse(
 
 // UpdateBrowserSessionBrowsersSessionIdPatchWithBodyWithResponse Update Browser Session
 //
-// Stop a browser session.
+// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
 // **Refund:** When you stop a session, unused time is automatically refunded.
 // If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -12025,7 +12057,7 @@ func (c *ClientWithResponses) UpdateBrowserSessionBrowsersSessionIdPatchWithBody
 
 // UpdateBrowserSessionBrowsersSessionIdPatchWithResponse Update Browser Session
 //
-// Stop a browser session.
+// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
 // **Refund:** When you stop a session, unused time is automatically refunded.
 // If the session ran for less than 1 hour, you'll receive a proportional refund.
@@ -12063,6 +12095,8 @@ func (c *ClientWithResponses) ListBrowserSessionDownloadsBrowsersSessionIdDownlo
 
 // GetBrowserSessionProxyBrowsersSessionIdProxyGetWithResponse Get Browser Proxy
 //
+// Return the current proxy of a running standalone browser: `mode`, `country` and `exitIp`.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /browsers/{session_id}/proxy (the `GetBrowserSessionProxyBrowsersSessionIdProxyGet` operationId).
@@ -12076,6 +12110,8 @@ func (c *ClientWithResponses) GetBrowserSessionProxyBrowsersSessionIdProxyGetWit
 
 // UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBodyWithResponse Update Browser Proxy
 //
+// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PATCH /browsers/{session_id}/proxy (the `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch` operationId).
@@ -12088,6 +12124,8 @@ func (c *ClientWithResponses) UpdateBrowserSessionProxyBrowsersSessionIdProxyPat
 }
 
 // UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithResponse Update Browser Proxy
+//
+// Change the proxy of a running standalone browser. The browser does not restart, so tabs, cookies and local storage stay.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -12483,6 +12521,8 @@ func (c *ClientWithResponses) UpdateProfileProfilesProfileIdPatchWithResponse(ct
 
 // ListRunsRunsGetWithResponse List Runs
 //
+// List runs, paginated with `limit` (default 50) and `cursor`. Pass `sessionId` to list one session's runs.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /runs (the `ListRunsRunsGet` operationId).
@@ -12495,6 +12535,8 @@ func (c *ClientWithResponses) ListRunsRunsGetWithResponse(ctx context.Context, p
 }
 
 // CreateRunRunsPostWithBodyWithResponse Create Run
+//
+// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -12509,6 +12551,8 @@ func (c *ClientWithResponses) CreateRunRunsPostWithBodyWithResponse(ctx context.
 
 // CreateRunRunsPostWithResponse Create Run
 //
+// Create a run: one turn in a session. Poll `GET /runs/{run_id}/status` until terminal, then fetch the full result with `GET /runs/{run_id}`.
+//
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /runs (the `CreateRunRunsPost` operationId).
@@ -12521,6 +12565,8 @@ func (c *ClientWithResponses) CreateRunRunsPostWithResponse(ctx context.Context,
 }
 
 // GetRunRunsRunIdGetWithResponse Get Run
+//
+// The full result of a run. Poll `GET /runs/{run_id}/status` until terminal, then fetch this once.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -13061,6 +13107,8 @@ func (c *ClientWithResponses) DeleteWorkspaceWorkspacesWorkspaceIdDeleteWithResp
 }
 
 // GetWorkspaceWorkspacesWorkspaceIdGetWithResponse Get Workspace
+//
+// Get a workspace: its `id`, `name`, `archived` flag and timestamps.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -14042,6 +14090,9 @@ func ParseDeleteBrowserProfileProfilesProfileIdDeleteResponse(rsp *http.Response
 
 	switch {
 	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case rsp.StatusCode == 409:
 		break // No content-type
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:

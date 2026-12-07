@@ -2,6 +2,12 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.3.2, 2026-12-07
+
+- Documentation only for the client. Doc comments changed for `ListBrowserSessionsBrowsersGet`, `CreateBrowserSessionBrowsersPost`, `UpdateBrowserSessionBrowsersSessionIdPatch`, `GetBrowserSessionProxyBrowsersSessionIdProxyGet`, `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch`, `ListRunsRunsGet`, `CreateRunRunsPost`, `GetRunRunsRunIdGet` and `GetWorkspaceWorkspacesWorkspaceIdGet`, on `Client`, `ClientWithResponses` and both interfaces.
+- The browser session comments now say a session runs until stopped with `{"action": "stop"}` or until its `timeout` ends (default 60 minutes, up to 240), and that closing the CDP connection does not stop it. The list comment documents `pageSize`, `filterBy`, `metadata` and `agentSessionId`, and uses `recordingUrl`. Internal notes about the list endpoint are removed.
+- `ParseDeleteBrowserProfileProfilesProfileIdDeleteResponse` now has an explicit case for a 409 status. It sets no body field, so callers see no change.
+
 ## v0.3.1, 2026-11-28
 
 - Added the `PaymentRequiredReason` type with the constants `PaymentRequiredReasonApiKeyMonthlySpendLimitReached`, `PaymentRequiredReasonCostLimitReached`, `PaymentRequiredReasonInsufficientCredits`, `PaymentRequiredReasonPaymentFailed`, `PaymentRequiredReasonProfileLimitReached` and `PaymentRequiredReasonWalletInsufficientBalance`. `Valid` accepts them.
