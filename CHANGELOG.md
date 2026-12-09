@@ -2,6 +2,10 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.3.3, 2026-12-09
+
+- `ParseDeleteBrowserProfileProfilesProfileIdDeleteResponse` no longer has an explicit case for a 409 status, which v0.3.2 added. The case set no body field, so the parsed response is the same for callers.
+
 ## v0.3.2, 2026-12-07
 
 - Documentation only for the client. Doc comments changed for `ListBrowserSessionsBrowsersGet`, `CreateBrowserSessionBrowsersPost`, `UpdateBrowserSessionBrowsersSessionIdPatch`, `GetBrowserSessionProxyBrowsersSessionIdProxyGet`, `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch`, `ListRunsRunsGet`, `CreateRunRunsPost`, `GetRunRunsRunIdGet` and `GetWorkspaceWorkspacesWorkspaceIdGet`, on `Client`, `ClientWithResponses` and both interfaces.

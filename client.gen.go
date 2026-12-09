@@ -14092,9 +14092,6 @@ func ParseDeleteBrowserProfileProfilesProfileIdDeleteResponse(rsp *http.Response
 	case rsp.StatusCode == 204:
 		break // No content-type
 
-	case rsp.StatusCode == 409:
-		break // No content-type
-
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest HTTPValidationError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
