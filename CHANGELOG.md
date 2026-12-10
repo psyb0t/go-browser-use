@@ -2,6 +2,15 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.4.0, 2026-12-10
+
+- Added Secure Tokens support. New methods `CreateSecureTokenSecureTokensPost`, `CreateSecureTokenSecureTokensPostWithBody` and `GetSecureTokenSecureTokensSecureTokenIdGet` on `Client` and `ClientWithResponses` (the latter with the `WithResponse` variants), with matching request builders and `Parse...Response` functions and entries in both client interfaces.
+- Added the types `SecureToken`, `SecureTokenBinding`, `SecureTokenCreateRequest`, `SecureTokenCreateResponse`, `SecureTokenField`, `SecureTokenView` and `SwapRule`, plus the enums `SecretBindingCategory`, `SecureTokenBindingCategory`, `SecureTokenFieldCategory`, `SecureTokenCreateResponseStatus` and `SecureTokenViewStatus` with their constants and `Valid` methods.
+- Added `SecretBindings` and `SecureTokens` to `CreateBrowserSessionRequest`, `SecureTokens` to `RunCreateRequest`, and `Secrets` to `BrowserSessionView` and `BrowserSessionItemView`. The spec marks this as a private beta.
+- Added `Category`, `SwapRules` and `Ttl` to `SecretBinding`.
+- Breaking: `SecretBinding.AllowedDomains` changed from `[]string` to `*[]string`, because the spec no longer requires it for a binding with `category` and `swapRules`. Callers that set or read it must adapt.
+- Spec patch: `scripts/patch-spec.sh` now converts `type` arrays that include `"null"` into a nullable field, so the new `secureTokens` fields generate.
+
 ## v0.3.3, 2026-12-09
 
 - `ParseDeleteBrowserProfileProfilesProfileIdDeleteResponse` no longer has an explicit case for a 409 status, which v0.3.2 added. The case set no body field, so the parsed response is the same for callers.

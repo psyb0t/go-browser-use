@@ -1327,6 +1327,111 @@ func (e RunSummaryStatus) Valid() bool {
 	}
 }
 
+// Defines values for SecretBindingCategory.
+const (
+	SecretBindingCategoryEmail    SecretBindingCategory = "email"
+	SecretBindingCategoryToken    SecretBindingCategory = "token"
+	SecretBindingCategoryUsername SecretBindingCategory = "username"
+)
+
+// Valid indicates whether the value is a known member of the SecretBindingCategory enum.
+func (e SecretBindingCategory) Valid() bool {
+	switch e {
+	case SecretBindingCategoryEmail:
+		return true
+	case SecretBindingCategoryToken:
+		return true
+	case SecretBindingCategoryUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecureTokenBindingCategory.
+const (
+	SecureTokenBindingCategoryEmail    SecureTokenBindingCategory = "email"
+	SecureTokenBindingCategoryToken    SecureTokenBindingCategory = "token"
+	SecureTokenBindingCategoryUsername SecureTokenBindingCategory = "username"
+)
+
+// Valid indicates whether the value is a known member of the SecureTokenBindingCategory enum.
+func (e SecureTokenBindingCategory) Valid() bool {
+	switch e {
+	case SecureTokenBindingCategoryEmail:
+		return true
+	case SecureTokenBindingCategoryToken:
+		return true
+	case SecureTokenBindingCategoryUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecureTokenCreateResponseStatus.
+const (
+	SecureTokenCreateResponseStatusPending SecureTokenCreateResponseStatus = "pending"
+)
+
+// Valid indicates whether the value is a known member of the SecureTokenCreateResponseStatus enum.
+func (e SecureTokenCreateResponseStatus) Valid() bool {
+	switch e {
+	case SecureTokenCreateResponseStatusPending:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecureTokenFieldCategory.
+const (
+	SecureTokenFieldCategoryEmail    SecureTokenFieldCategory = "email"
+	SecureTokenFieldCategoryToken    SecureTokenFieldCategory = "token"
+	SecureTokenFieldCategoryUsername SecureTokenFieldCategory = "username"
+)
+
+// Valid indicates whether the value is a known member of the SecureTokenFieldCategory enum.
+func (e SecureTokenFieldCategory) Valid() bool {
+	switch e {
+	case SecureTokenFieldCategoryEmail:
+		return true
+	case SecureTokenFieldCategoryToken:
+		return true
+	case SecureTokenFieldCategoryUsername:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecureTokenViewStatus.
+const (
+	SecureTokenViewStatusExpired   SecureTokenViewStatus = "expired"
+	SecureTokenViewStatusFailed    SecureTokenViewStatus = "failed"
+	SecureTokenViewStatusPending   SecureTokenViewStatus = "pending"
+	SecureTokenViewStatusSubmitted SecureTokenViewStatus = "submitted"
+	SecureTokenViewStatusUsed      SecureTokenViewStatus = "used"
+)
+
+// Valid indicates whether the value is a known member of the SecureTokenViewStatus enum.
+func (e SecureTokenViewStatus) Valid() bool {
+	switch e {
+	case SecureTokenViewStatusExpired:
+		return true
+	case SecureTokenViewStatusFailed:
+		return true
+	case SecureTokenViewStatusPending:
+		return true
+	case SecureTokenViewStatusSubmitted:
+		return true
+	case SecureTokenViewStatusUsed:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionBudgetResponseBudgetScope.
 const (
 	SessionBudgetResponseBudgetScopeSession SessionBudgetResponseBudgetScope = "session"
@@ -1538,6 +1643,9 @@ type BrowserSessionItemView struct {
 	// RecordingUrl Presigned URL to download the session recording. Only populated on `GET /browsers/{session_id}`; always `null` in list responses.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
 
+	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
+	Secrets *[]SecureToken `json:"secrets,omitempty"`
+
 	// StartedAt Timestamp when the session was created and started
 	StartedAt time.Time `json:"startedAt"`
 
@@ -1620,6 +1728,9 @@ type BrowserSessionView struct {
 	// RecordingUrl Presigned URL to download the session recording, if recording was enabled. Only populated on GET /browsers/{session_id}: the upload starts when the browser stops, so it is never ready in the stop response.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
 
+	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
+	Secrets *[]SecureToken `json:"secrets,omitempty"`
+
 	// StartedAt Timestamp when the session was created and started
 	StartedAt time.Time `json:"startedAt"`
 
@@ -1672,6 +1783,12 @@ type CreateBrowserSessionRequest struct {
 	// ProfileId The ID of the profile to use for the session
 	ProfileId        *openapi_types.UUID `json:"profileId,omitempty"`
 	ProxyCountryCode *ProxyCountryCode   `json:"proxyCountryCode,omitempty"`
+
+	// SecretBindings **Private beta.** Browser Use turns Secure Tokens on for each project on request. Inline secrets that the browser holds as secure tokens. The answer gives the token of each one in `secrets`. Not available with `customProxy`. A project outside the beta gets no `secrets` in the answer, because the API ignores this field. See [Secure Tokens](/cloud/guides/secure-tokens).
+	SecretBindings *[]SecureTokenBinding `json:"secretBindings,omitempty"`
+
+	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The browser gets their secrets, and each secure link works one time. Not available with `customProxy`. See [Secure Tokens](/cloud/guides/secure-tokens).
+	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
 
 	// SolveCaptchas Whether the browser detects and solves CAPTCHAs on its own. Set to false to handle CAPTCHAs yourself. Defaults to true.
 	SolveCaptchas *bool `json:"solveCaptchas,omitempty"`
@@ -2124,6 +2241,9 @@ type RunCreateRequest struct {
 	// SecretBindings Credentials this run may use without ever seeing them. The agent can ask the server to type a binding by alias on one of its allowed domains; it cannot read the value. Bindings are not persisted past the run.
 	SecretBindings *[]SecretBinding `json:"secretBindings,omitempty"`
 
+	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `customProxy` or `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
+	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
+
 	// SessionId Continue this session; omit to start a new session.
 	SessionId *openapi_types.UUID `json:"sessionId,omitempty"`
 
@@ -2275,15 +2395,121 @@ type SecretBinding struct {
 	// Alias Name the agent refers to this secret by, e.g. "github_password".
 	Alias string `json:"alias"`
 
-	// AllowedDomains Hosts the secret may be typed into, e.g. ["github.com"]. A host covers its subdomains. Bare hostnames only — no scheme, port, path, or wildcard.
-	AllowedDomains []string             `json:"allowedDomains"`
-	Source         SecretBinding_Source `json:"source"`
+	// AllowedDomains Hosts the secret may be typed into, e.g. ["github.com"]. A host covers its subdomains. Bare hostnames only — no scheme, port, path, or wildcard. Required, except for a binding with `category` and `swapRules`.
+	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
+
+	// Category **Private beta.** Browser Use turns Secure Tokens on for each project on request. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
+	Category *SecretBindingCategory `json:"category,omitempty"`
+	Source   SecretBinding_Source   `json:"source"`
+
+	// SwapRules **Private beta.** Browser Use turns Secure Tokens on for each project on request. Needs `category`. Where the relay can replace the token with the value. When present, only these rules decide where the relay swaps.
+	SwapRules *[]SwapRule `json:"swapRules,omitempty"`
+
+	// Ttl **Private beta.** Browser Use turns Secure Tokens on for each project on request. Needs `category`. Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
+	Ttl *int `json:"ttl,omitempty"`
 }
+
+// SecretBindingCategory **Private beta.** Browser Use turns Secure Tokens on for each project on request. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
+type SecretBindingCategory string
 
 // SecretBinding_Source defines model for SecretBinding.Source.
 type SecretBinding_Source struct {
 	union json.RawMessage
 }
+
+// SecureToken The dummy token that stands for one secret. Type it in the browser, and the relay swaps it for the value in requests to the hosts of the rules.
+type SecureToken struct {
+	Alias string `json:"alias"`
+	Token string `json:"token"`
+}
+
+// SecureTokenBinding **Private beta.** Browser Use turns Secure Tokens on for each project on request. One inline secret that the browser holds as a secure token. A binding needs `allowedDomains` or `swapRules`, and its value has at most 4000 bytes. See [Secure Tokens](/cloud/guides/secure-tokens).
+type SecureTokenBinding struct {
+	// Alias Name of the secret: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
+	Alias string `json:"alias"`
+
+	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path.
+	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
+
+	// Category The form of the value and of its token.
+	Category SecureTokenBindingCategory `json:"category"`
+
+	// Source A value the caller supplies directly with the run.
+	Source InlineSecretSource `json:"source"`
+
+	// SwapRules Where the relay can replace the token with the value. When present, only these rules decide where the relay swaps.
+	SwapRules *[]SwapRule `json:"swapRules,omitempty"`
+
+	// Ttl Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
+	Ttl *int `json:"ttl,omitempty"`
+}
+
+// SecureTokenBindingCategory The form of the value and of its token.
+type SecureTokenBindingCategory string
+
+// SecureTokenCreateRequest defines model for SecureTokenCreateRequest.
+type SecureTokenCreateRequest struct {
+	// BrowserId ID of a running standalone browser of the project that uses the Browser Use proxy. The submit then links the values to that browser. The API key also needs the scope to create browsers.
+	BrowserId *openapi_types.UUID `json:"browserId,omitempty"`
+
+	// ExpiresIn Life of the link in seconds.
+	ExpiresIn int `json:"expiresIn"`
+
+	// Fields The secrets that the person types. Each alias is different.
+	Fields []SecureTokenField `json:"fields"`
+}
+
+// SecureTokenCreateResponse defines model for SecureTokenCreateResponse.
+type SecureTokenCreateResponse struct {
+	ExpiresAt time.Time                       `json:"expiresAt"`
+	Id        openapi_types.UUID              `json:"id"`
+	Status    SecureTokenCreateResponseStatus `json:"status"`
+
+	// Url The link to the secure page. Give it to the person who has the values. Only this answer has it.
+	Url string `json:"url"`
+}
+
+// SecureTokenCreateResponseStatus defines model for SecureTokenCreateResponse.Status.
+type SecureTokenCreateResponseStatus string
+
+// SecureTokenField One input on the secure page. A field needs `allowedDomains` or `swapRules`.
+type SecureTokenField struct {
+	// Alias Name of the secret: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
+	Alias string `json:"alias"`
+
+	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path.
+	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
+
+	// Category The form of the value and of its token: a `token` such as a password or an API key, a `username`, or an `email`.
+	Category SecureTokenFieldCategory `json:"category"`
+
+	// Label The text next to the input on the secure page.
+	Label string `json:"label"`
+
+	// SwapRules Where the relay can replace the token with the value. When present, only these rules decide where the relay swaps.
+	SwapRules *[]SwapRule `json:"swapRules,omitempty"`
+
+	// Ttl Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
+	Ttl *int `json:"ttl,omitempty"`
+}
+
+// SecureTokenFieldCategory The form of the value and of its token: a `token` such as a password or an API key, a `username`, or an `email`.
+type SecureTokenFieldCategory string
+
+// SecureTokenView defines model for SecureTokenView.
+type SecureTokenView struct {
+	ExpiresAt time.Time          `json:"expiresAt"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Secrets The secure token of each field. Present for `submitted` and `used`, for an API key that can also use the secure link.
+	Secrets *[]SecureToken `json:"secrets,omitempty"`
+
+	// Status `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link ended, and Browser Use deleted the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
+	Status SecureTokenViewStatus `json:"status"`
+}
+
+// SecureTokenViewStatus `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link ended, and Browser Use deleted the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
+type SecureTokenViewStatus string
 
 // SessionBudgetResponse Report recorded budget spending without estimating unfinished model calls.
 type SessionBudgetResponse struct {
@@ -2431,6 +2657,15 @@ type StripeLinkStatusResponse struct {
 
 // StripeLinkStatusResponseMode defines model for StripeLinkStatusResponse.Mode.
 type StripeLinkStatusResponseMode string
+
+// SwapRule One place where the relay can replace a secure token with its value. See the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+type SwapRule struct {
+	// Host An exact host such as `auth.example.com`, or `*.example.com` for all subdomains. Lower case, and not a public suffix such as `co.uk`.
+	Host string `json:"host"`
+
+	// Path A path that starts with `/`. A trailing `/*` matches each path with that start. The relay swaps in the URL only for a rule with a path.
+	Path *string `json:"path,omitempty"`
+}
 
 // TooManyConcurrentActiveSessionsError Error response when user has too many concurrent active sessions
 type TooManyConcurrentActiveSessionsError struct {
@@ -2635,6 +2870,17 @@ type GetRunEventsRunsRunIdEventsGetParams struct {
 	IncludeOutput *bool `form:"include_output,omitempty" json:"include_output,omitempty"`
 }
 
+// CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 defines parameters for CreateSecureTokenSecureTokensPost.
+type CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 = string
+
+// CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 defines parameters for CreateSecureTokenSecureTokensPost.
+type CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 = []ValidationError
+
+// CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail defines parameters for CreateSecureTokenSecureTokensPost.
+type CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail struct {
+	union json.RawMessage
+}
+
 // ListSessionsSessionsGetParams defines parameters for ListSessionsSessionsGet.
 type ListSessionsSessionsGetParams struct {
 	// Limit Max sessions per page (max 100).
@@ -2693,6 +2939,9 @@ type UpdateProfileProfilesProfileIdPatchJSONRequestBody = ProfileUpdateRequest
 
 // CreateRunRunsPostJSONRequestBody defines body for CreateRunRunsPost for application/json ContentType.
 type CreateRunRunsPostJSONRequestBody = RunCreateRequest
+
+// CreateSecureTokenSecureTokensPostJSONRequestBody defines body for CreateSecureTokenSecureTokensPost for application/json ContentType.
+type CreateSecureTokenSecureTokensPostJSONRequestBody = SecureTokenCreateRequest
 
 // UpdateSessionSessionsSessionIdPatchJSONRequestBody defines body for UpdateSessionSessionsSessionIdPatch for application/json ContentType.
 type UpdateSessionSessionsSessionIdPatchJSONRequestBody = SessionUpdateRequest
@@ -3264,6 +3513,68 @@ func (t *ValidationError_Loc_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 returns the union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as a CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
+func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0() (CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0, error) {
+	var body CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 overwrites any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
+func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 performs a merge with any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail, using the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
+func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 returns the union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as a CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
+func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1() (CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1, error) {
+	var body CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 overwrites any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
+func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 performs a merge with any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail, using the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
+func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -3749,6 +4060,47 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /runs/{run_id}/status (the `GetRunStatusRunsRunIdStatusGet` operationId).
 	GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSecureTokenSecureTokensPostWithBody Create Secure Link
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	//
+	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+	CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateSecureTokenSecureTokensPost Create Secure Link
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	//
+	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+	CreateSecureTokenSecureTokensPost(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
+	GetSecureTokenSecureTokensSecureTokenIdGet(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSessionsSessionsGet List Sessions
 	//
@@ -4910,6 +5262,77 @@ func (c *Client) GetRunEventsRunsRunIdEventsGet(ctx context.Context, runId opena
 // Corresponds with GET /runs/{run_id}/status (the `GetRunStatusRunsRunIdStatusGet` operationId).
 func (c *Client) GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetRunStatusRunsRunIdStatusGetRequest(c.Server, runId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSecureTokenSecureTokensPostWithBody Create Secure Link
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+//
+// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+func (c *Client) CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSecureTokenSecureTokensPostRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateSecureTokenSecureTokensPost Create Secure Link
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+//
+// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+func (c *Client) CreateSecureTokenSecureTokensPost(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSecureTokenSecureTokensPostRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
+func (c *Client) GetSecureTokenSecureTokensSecureTokenIdGet(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSecureTokenSecureTokensSecureTokenIdGetRequest(c.Server, secureTokenId)
 	if err != nil {
 		return nil, err
 	}
@@ -7163,6 +7586,80 @@ func NewGetRunStatusRunsRunIdStatusGetRequest(server string, runId openapi_types
 	return req, nil
 }
 
+// NewCreateSecureTokenSecureTokensPostRequest calls the generic CreateSecureTokenSecureTokensPost builder with application/json body
+func NewCreateSecureTokenSecureTokensPostRequest(server string, body CreateSecureTokenSecureTokensPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSecureTokenSecureTokensPostRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateSecureTokenSecureTokensPostRequestWithBody constructs an http.Request for the CreateSecureTokenSecureTokensPost method, with any body, and a specified content type
+func NewCreateSecureTokenSecureTokensPostRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/secure-tokens")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSecureTokenSecureTokensSecureTokenIdGetRequest constructs an http.Request for the GetSecureTokenSecureTokensSecureTokenIdGet method
+func NewGetSecureTokenSecureTokensSecureTokenIdGetRequest(server string, secureTokenId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "secure_token_id", secureTokenId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/secure-tokens/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListSessionsSessionsGetRequest constructs an http.Request for the ListSessionsSessionsGet method
 func NewListSessionsSessionsGetRequest(server string, params *ListSessionsSessionsGetParams) (*http.Request, error) {
 	var err error
@@ -8752,6 +9249,49 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /runs/{run_id}/status (the `GetRunStatusRunsRunIdStatusGet` operationId).
 	GetRunStatusRunsRunIdStatusGetWithResponse(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetRunStatusRunsRunIdStatusGetResponse, error)
+
+	// CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	//
+	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+	CreateSecureTokenSecureTokensPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error)
+
+	// CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	//
+	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+	CreateSecureTokenSecureTokensPostWithResponse(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error)
+
+	// GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
+	//
+	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	//
+	// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
+	//
+	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
+	GetSecureTokenSecureTokensSecureTokenIdGetWithResponse(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error)
 
 	// ListSessionsSessionsGetWithResponse List Sessions
 	//
@@ -10770,6 +11310,150 @@ func (r GetRunStatusRunsRunIdStatusGetResponse) ContentType() string {
 	return ""
 }
 
+type CreateSecureTokenSecureTokensPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *SecureTokenCreateResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *struct {
+		Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateSecureTokenSecureTokensPostResponse) GetJSON201() *SecureTokenCreateResponse {
+	return r.JSON201
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CreateSecureTokenSecureTokensPostResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r CreateSecureTokenSecureTokensPostResponse) GetJSON409() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON409
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r CreateSecureTokenSecureTokensPostResponse) GetJSON413() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON413
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r CreateSecureTokenSecureTokensPostResponse) GetJSON422() *struct {
+	Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+} {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateSecureTokenSecureTokensPostResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateSecureTokenSecureTokensPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateSecureTokenSecureTokensPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateSecureTokenSecureTokensPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSecureTokenSecureTokensSecureTokenIdGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SecureTokenView
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *HTTPValidationError
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON200() *SecureTokenView {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON422() *HTTPValidationError {
+	return r.JSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListSessionsSessionsGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12655,6 +13339,67 @@ func (c *ClientWithResponses) GetRunStatusRunsRunIdStatusGetWithResponse(ctx con
 	return ParseGetRunStatusRunsRunIdStatusGetResponse(rsp)
 }
 
+// CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+//
+// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error) {
+	rsp, err := c.CreateSecureTokenSecureTokensPostWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSecureTokenSecureTokensPostResponse(rsp)
+}
+
+// CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+//
+// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
+func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithResponse(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error) {
+	rsp, err := c.CreateSecureTokenSecureTokensPost(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSecureTokenSecureTokensPostResponse(rsp)
+}
+
+// GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
+//
+// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+//
+// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
+//
+// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
+func (c *ClientWithResponses) GetSecureTokenSecureTokensSecureTokenIdGetWithResponse(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error) {
+	rsp, err := c.GetSecureTokenSecureTokensSecureTokenIdGet(ctx, secureTokenId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse(rsp)
+}
+
 // ListSessionsSessionsGetWithResponse List Sessions
 //
 // List the project's V4 sessions — one row per session (its most recent
@@ -14463,6 +15208,116 @@ func ParseGetRunStatusRunsRunIdStatusGetResponse(rsp *http.Response) (*GetRunSta
 
 	case rsp.StatusCode == 403:
 		break // No content-type
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest HTTPValidationError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateSecureTokenSecureTokensPostResponse parses an HTTP response from a CreateSecureTokenSecureTokensPostWithResponse call
+func ParseCreateSecureTokenSecureTokensPostResponse(rsp *http.Response) (*CreateSecureTokenSecureTokensPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateSecureTokenSecureTokensPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SecureTokenCreateResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case rsp.StatusCode == 404:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest struct {
+			Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse parses an HTTP response from a GetSecureTokenSecureTokensSecureTokenIdGetWithResponse call
+func ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse(rsp *http.Response) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSecureTokenSecureTokensSecureTokenIdGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SecureTokenView
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case rsp.StatusCode == 404:
 		break // No content-type

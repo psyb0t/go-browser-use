@@ -1,6 +1,6 @@
 #!/bin/bash
 # Downconverts JSON Schema constructs to OpenAPI 3.0 for oapi-codegen:
-# null union branches become nullable, const becomes a singleton enum, and
+# null type entries and null union branches become nullable, const becomes a singleton enum, and
 # numeric exclusive bounds become a bound plus the boolean exclusive flag.
 # Union alternatives other than null remain intact. No operations are removed.
 set -euo pipefail
@@ -38,7 +38,12 @@ trap 'rm -f -- "$tmp"' EXIT
 
 jq '
   walk(if type == "object" then
-    (if has("anyOf") and any(.anyOf[]; .type == "null") then
+    (if (.type | type) == "array" and (.type | index("null")) != null then
+      .type |= map(select(. != "null"))
+      | .nullable = true
+      | if (.type | length) == 1 then .type = .type[0] else del(.type) end
+    else . end)
+    | (if has("anyOf") and any(.anyOf[]; .type == "null") then
       .anyOf |= map(select(.type != "null"))
       | .nullable = true
       | if (.anyOf | length) == 1 then
