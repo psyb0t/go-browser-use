@@ -2,6 +2,12 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.4.1, 2026-12-11
+
+- Raised the minimum Go version in `go.mod` from 1.26.11 to 1.26.12, which fixes three Go standard library vulnerabilities found by govulncheck, including GO-2026-7049 in `net/http`.
+- The development image uses `golang:1.26.12-trixie`, and the setup guide for the agent skill lists Go 1.26.12.
+- The generated client has no API changes.
+
 ## v0.4.0, 2026-12-10
 
 - Added Secure Tokens support. New methods `CreateSecureTokenSecureTokensPost`, `CreateSecureTokenSecureTokensPostWithBody` and `GetSecureTokenSecureTokensSecureTokenIdGet` on `Client` and `ClientWithResponses` (the latter with the `WithResponse` variants), with matching request builders and `Parse...Response` functions and entries in both client interfaces.
