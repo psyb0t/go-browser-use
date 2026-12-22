@@ -1784,10 +1784,10 @@ type CreateBrowserSessionRequest struct {
 	ProfileId        *openapi_types.UUID `json:"profileId,omitempty"`
 	ProxyCountryCode *ProxyCountryCode   `json:"proxyCountryCode,omitempty"`
 
-	// SecretBindings **Private beta.** Browser Use turns Secure Tokens on for each project on request. Inline secrets that the browser holds as secure tokens. The answer gives the token of each one in `secrets`. Not available with `customProxy`. A project outside the beta gets no `secrets` in the answer, because the API ignores this field. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecretBindings **Private beta.** Browser Use turns Secure Tokens on for each project on request. Inline secrets that the browser holds as secure tokens. The answer gives the token of each one in `secrets`. A project outside the beta gets no `secrets` in the answer, because the API ignores this field. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecretBindings *[]SecureTokenBinding `json:"secretBindings,omitempty"`
 
-	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The browser gets their secrets, and each secure link works one time. Not available with `customProxy`. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The browser gets their secrets, and each secure link works one time. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
 
 	// SolveCaptchas Whether the browser detects and solves CAPTCHAs on its own. Set to false to handle CAPTCHAs yourself. Defaults to true.
@@ -1799,7 +1799,7 @@ type CreateBrowserSessionRequest struct {
 
 // CustomProxy Request model for creating a custom proxy.
 type CustomProxy struct {
-	// CaBundle PEM certificates that the browser and the proxy connection trust in addition to the public roots, such as the CA of a TLS-intercepting proxy. Other sites keep full certificate checks.
+	// CaBundle PEM certificates that the browser and the proxy connection trust in addition to the public roots, such as the CA of a TLS-intercepting proxy. Other sites keep full certificate checks. A proxy that decrypts TLS with one of these certificates reads each value that passes it, also the real value of a secret and a value that a person typed into a secure link.
 	CaBundle *string `json:"caBundle,omitempty"`
 
 	// CaBundleUrl HTTPS URL of PEM certificates that Browser Use downloads and trusts in the same way as caBundle. Send either caBundle or caBundleUrl.
@@ -2241,7 +2241,7 @@ type RunCreateRequest struct {
 	// SecretBindings Credentials this run may use without ever seeing them. The agent can ask the server to type a binding by alias on one of its allowed domains; it cannot read the value. Bindings are not persisted past the run.
 	SecretBindings *[]SecretBinding `json:"secretBindings,omitempty"`
 
-	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `customProxy` or `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
 
 	// SessionId Continue this session; omit to start a new session.
@@ -2449,7 +2449,7 @@ type SecureTokenBindingCategory string
 
 // SecureTokenCreateRequest defines model for SecureTokenCreateRequest.
 type SecureTokenCreateRequest struct {
-	// BrowserId ID of a running standalone browser of the project that uses the Browser Use proxy. The submit then links the values to that browser. The API key also needs the scope to create browsers.
+	// BrowserId ID of a running standalone browser of the project. The submit then links the values to that browser. The API key also needs the scope to create browsers.
 	BrowserId *openapi_types.UUID `json:"browserId,omitempty"`
 
 	// ExpiresIn Life of the link in seconds.

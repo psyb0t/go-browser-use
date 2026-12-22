@@ -2,6 +2,14 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.4.2, 2026-12-22
+
+- Documentation only for the client. Doc comments changed for `CreateBrowserSessionRequest.SecretBindings`, `CreateBrowserSessionRequest.SecureTokens`, `CustomProxy.CaBundle`, `RunCreateRequest.SecureTokens` and `SecureTokenCreateRequest.BrowserId`.
+- `SecretBindings` and `SecureTokens` on `CreateBrowserSessionRequest` no longer say they are unavailable with `customProxy`. `RunCreateRequest.SecureTokens` now says it is unavailable only with `externalBrowser`.
+- `CustomProxy.CaBundle` now warns that a proxy that decrypts TLS with these certificates can read every value that passes through it, including real secret values and values typed into a secure link.
+- `SecureTokenCreateRequest.BrowserId` no longer requires the standalone browser to use the Browser Use proxy.
+- No exported API changes.
+
 ## v0.4.1, 2026-12-11
 
 - Raised the minimum Go version in `go.mod` from 1.26.11 to 1.26.12, which fixes three Go standard library vulnerabilities found by govulncheck, including GO-2026-7049 in `net/http`.
