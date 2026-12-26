@@ -2,6 +2,14 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.4.3, 2026-12-26
+
+- Documentation only for the client. Doc comments changed for `SecureTokenBinding`, `SecureTokenField.AllowedDomains`, `SecureTokenBinding.AllowedDomains`, `SecureTokenView.Status`, `SecureTokenViewStatus` and `SwapRule.Host`.
+- `SecureTokenBinding` now says a binding value has at most 4096 bytes in its JSON form, in addition to the 4000 byte limit on the value.
+- `SecureTokenBinding.AllowedDomains` and `SecureTokenField.AllowedDomains` now say the API changes upper case and Unicode hostnames to lower-case punycode. `SwapRule.Host` now says an international name uses punycode form.
+- `SecureTokenView.Status` and `SecureTokenViewStatus` now say `expired` means the link reached `expiresAt` before a submit, or before a run or a browser used the values, and that a submit does not extend this time.
+- No exported API changes.
+
 ## v0.4.2, 2026-12-22
 
 - Documentation only for the client. Doc comments changed for `CreateBrowserSessionRequest.SecretBindings`, `CreateBrowserSessionRequest.SecureTokens`, `CustomProxy.CaBundle`, `RunCreateRequest.SecureTokens` and `SecureTokenCreateRequest.BrowserId`.

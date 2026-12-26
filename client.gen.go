@@ -2423,12 +2423,12 @@ type SecureToken struct {
 	Token string `json:"token"`
 }
 
-// SecureTokenBinding **Private beta.** Browser Use turns Secure Tokens on for each project on request. One inline secret that the browser holds as a secure token. A binding needs `allowedDomains` or `swapRules`, and its value has at most 4000 bytes. See [Secure Tokens](/cloud/guides/secure-tokens).
+// SecureTokenBinding **Private beta.** Browser Use turns Secure Tokens on for each project on request. One inline secret that the browser holds as a secure token. A binding needs `allowedDomains` or `swapRules`, and its value has at most 4000 bytes, and at most 4096 bytes in its JSON form. See [Secure Tokens](/cloud/guides/secure-tokens).
 type SecureTokenBinding struct {
 	// Alias Name of the secret: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
 	Alias string `json:"alias"`
 
-	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path.
+	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path. The API changes upper case and Unicode to the lower-case punycode form.
 	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
 
 	// Category The form of the value and of its token.
@@ -2477,7 +2477,7 @@ type SecureTokenField struct {
 	// Alias Name of the secret: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
 	Alias string `json:"alias"`
 
-	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path.
+	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path. The API changes upper case and Unicode to the lower-case punycode form.
 	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
 
 	// Category The form of the value and of its token: a `token` such as a password or an API key, a `username`, or an `email`.
@@ -2504,11 +2504,11 @@ type SecureTokenView struct {
 	// Secrets The secure token of each field. Present for `submitted` and `used`, for an API key that can also use the secure link.
 	Secrets *[]SecureToken `json:"secrets,omitempty"`
 
-	// Status `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link ended, and Browser Use deleted the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
+	// Status `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link reached `expiresAt` before a submit, or before a run or a browser used the values. A submit does not extend this time. Browser Use deletes the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
 	Status SecureTokenViewStatus `json:"status"`
 }
 
-// SecureTokenViewStatus `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link ended, and Browser Use deleted the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
+// SecureTokenViewStatus `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link reached `expiresAt` before a submit, or before a run or a browser used the values. A submit does not extend this time. Browser Use deletes the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
 type SecureTokenViewStatus string
 
 // SessionBudgetResponse Report recorded budget spending without estimating unfinished model calls.
@@ -2660,7 +2660,7 @@ type StripeLinkStatusResponseMode string
 
 // SwapRule One place where the relay can replace a secure token with its value. See the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
 type SwapRule struct {
-	// Host An exact host such as `auth.example.com`, or `*.example.com` for all subdomains. Lower case, and not a public suffix such as `co.uk`.
+	// Host An exact host such as `auth.example.com`, or `*.example.com` for all subdomains. Lower case, in punycode form for an international name, and not a public suffix such as `co.uk`.
 	Host string `json:"host"`
 
 	// Path A path that starts with `/`. A trailing `/*` matches each path with that start. The relay swaps in the URL only for a rule with a path.
