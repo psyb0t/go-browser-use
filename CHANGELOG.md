@@ -2,6 +2,19 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.5.0, 2026-12-27
+
+- Breaking: `CreateBrowserSessionBrowsersPost`, `CreateBrowserSessionBrowsersPostWithBody`, `CreateBrowserSessionBrowsersPostWithResponse` and `CreateBrowserSessionBrowsersPostWithBodyWithResponse` now take a `*CreateBrowserSessionBrowsersPostParams` argument after the context. `NewCreateBrowserSessionBrowsersPostRequest` and `NewCreateBrowserSessionBrowsersPostRequestWithBody` take it after the server. The new type has an optional `IdempotencyKey` field sent as the `Idempotency-Key` header. Pass `nil` to keep the old behavior.
+- Breaking: `CreateSessionShareSessionsSessionIdSharePost`, its `WithResponse` variant and `NewCreateSessionShareSessionsSessionIdSharePostRequest` now take a `CreateSessionShareSessionsSessionIdSharePostJSONRequestBody` argument. Its `TtlSeconds` field sets the life of the share link. Added `CreateSessionShareSessionsSessionIdSharePostWithBody`, its `WithBodyWithResponse` variant and `NewCreateSessionShareSessionsSessionIdSharePostRequestWithBody`.
+- Breaking: `SessionShareInfo.ShareToken` and `SessionShareInfo.ShareUrl` changed from `string` to `*string`. Added `SessionShareInfo.ExpiresAt`.
+- Breaking: removed the constant `RunCreateRequestModelMinimaxM3` and its `Valid` case.
+- Breaking: `ClientInterface` and `ClientWithResponsesInterface` gained methods, so types that implement them must add `ListWorkspacesWorkspacesGet`, `PurgeBrowserSession`, `CreateSessionShareSessionsSessionIdSharePostWithBody` and the `WithResponse` variants.
+- Added `ListWorkspacesWorkspacesGet` (`GET /workspaces`) with `ListWorkspacesWorkspacesGetParams` (`PageSize`, `PageNumber`), `ListWorkspacesWorkspacesGetResponse`, `NewListWorkspacesWorkspacesGetRequest` and `ParseListWorkspacesWorkspacesGetResponse`.
+- Added `PurgeBrowserSession` (`POST /browsers/{session_id}/purge`) with `PurgeBrowserSessionResponse`, `PurgeBrowserSessionResponse202Headers`, `NewPurgeBrowserSessionRequest` and `ParsePurgeBrowserSessionResponse`. The doc comment says it is only for Zero Data Retention projects, and others get 403.
+- Added `Metadata` to `RunCreateRequest`, `RunCreateResponse`, `RunSummary` and `ListRunsRunsGetParams`, where it filters runs by tag.
+- Added `DurationSeconds` to `RunSummary` and `SessionInfo`, `StepCount` to `RunSummary`, and `SolveCaptchas` to `RunBrowserSettings`, `BrowserSessionView` and `BrowserSessionItemView`.
+- Added `CdpBaseUrl` and `ProfileId` to `BrowserSessionView` and `BrowserSessionItemView`.
+
 ## v0.4.3, 2026-12-26
 
 - Documentation only for the client. Doc comments changed for `SecureTokenBinding`, `SecureTokenField.AllowedDomains`, `SecureTokenBinding.AllowedDomains`, `SecureTokenView.Status`, `SecureTokenViewStatus` and `SwapRule.Host`.

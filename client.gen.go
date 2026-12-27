@@ -1092,7 +1092,6 @@ const (
 	RunCreateRequestModelKimiK3           RunCreateRequestModel = "kimi-k3"
 	RunCreateRequestModelMimoV26Flash     RunCreateRequestModel = "mimo-v2.6-flash"
 	RunCreateRequestModelMimoV26Pro       RunCreateRequestModel = "mimo-v2.6-pro"
-	RunCreateRequestModelMinimaxM3        RunCreateRequestModel = "minimax-m3"
 )
 
 // Valid indicates whether the value is a known member of the RunCreateRequestModel enum.
@@ -1169,8 +1168,6 @@ func (e RunCreateRequestModel) Valid() bool {
 	case RunCreateRequestModelMimoV26Flash:
 		return true
 	case RunCreateRequestModelMimoV26Pro:
-		return true
-	case RunCreateRequestModelMinimaxM3:
 		return true
 	default:
 		return false
@@ -1616,6 +1613,9 @@ type BrowserSessionItemView struct {
 	// BrowserCost Cost of browser session hosting in USD
 	BrowserCost *string `json:"browserCost,omitempty"`
 
+	// CdpBaseUrl CDP URL with no token. Only a restricted credential gets it, and it connects with a ticket.
+	CdpBaseUrl *string `json:"cdpBaseUrl,omitempty"`
+
 	// CdpUrl Chrome DevTools Protocol URL for browser automation
 	CdpUrl *string `json:"cdpUrl,omitempty"`
 
@@ -1632,7 +1632,8 @@ type BrowserSessionItemView struct {
 	LiveUrl *string `json:"liveUrl,omitempty"`
 
 	// Metadata Caller-supplied labels set when the browser was created.
-	Metadata *map[string]string `json:"metadata,omitempty"`
+	Metadata  *map[string]string  `json:"metadata,omitempty"`
+	ProfileId *openapi_types.UUID `json:"profileId,omitempty"`
 
 	// ProxyCost Cost of proxy usage in USD
 	ProxyCost *string `json:"proxyCost,omitempty"`
@@ -1645,6 +1646,9 @@ type BrowserSessionItemView struct {
 
 	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	Secrets *[]SecureToken `json:"secrets,omitempty"`
+
+	// SolveCaptchas Effective CAPTCHA solving setting.
+	SolveCaptchas *bool `json:"solveCaptchas,omitempty"`
 
 	// StartedAt Timestamp when the session was created and started
 	StartedAt time.Time `json:"startedAt"`
@@ -1698,6 +1702,9 @@ type BrowserSessionView struct {
 	// BrowserCost Cost of browser session hosting in USD
 	BrowserCost *string `json:"browserCost,omitempty"`
 
+	// CdpBaseUrl CDP URL with no token. Only a restricted credential gets it, and it connects with a ticket.
+	CdpBaseUrl *string `json:"cdpBaseUrl,omitempty"`
+
 	// CdpUrl Chrome DevTools Protocol URL for browser automation
 	CdpUrl *string `json:"cdpUrl,omitempty"`
 
@@ -1714,7 +1721,8 @@ type BrowserSessionView struct {
 	LiveUrl *string `json:"liveUrl,omitempty"`
 
 	// Metadata Caller-supplied labels set when the browser was created.
-	Metadata *map[string]string `json:"metadata,omitempty"`
+	Metadata  *map[string]string  `json:"metadata,omitempty"`
+	ProfileId *openapi_types.UUID `json:"profileId,omitempty"`
 
 	// ProxyCost Cost of proxy usage in USD
 	ProxyCost *string `json:"proxyCost,omitempty"`
@@ -1730,6 +1738,9 @@ type BrowserSessionView struct {
 
 	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	Secrets *[]SecureToken `json:"secrets,omitempty"`
+
+	// SolveCaptchas Effective CAPTCHA solving setting.
+	SolveCaptchas *bool `json:"solveCaptchas,omitempty"`
 
 	// StartedAt Timestamp when the session was created and started
 	StartedAt time.Time `json:"startedAt"`
@@ -2189,6 +2200,9 @@ type RunBrowserSettings struct {
 
 	// ScreenWidth Custom screen width in pixels for the browser.
 	ScreenWidth *int `json:"screenWidth,omitempty"`
+
+	// SolveCaptchas Solve CAPTCHAs on new browsers except ultrafast; some projects cannot use this field yet and return 422.
+	SolveCaptchas *bool `json:"solveCaptchas,omitempty"`
 }
 
 // RunCreateRequest defines model for RunCreateRequest.
@@ -2214,31 +2228,38 @@ type RunCreateRequest struct {
 	// Judge Opt-in LLM judgement of the finished run. Presence of this object turns
 	// the judge on (send {} for defaults); CP judges the run's trajectory after
 	// it goes terminal and surfaces the verdict as RunSummary.judgement (null
-	// until it lands). Judge model choice is being rolled out. Until it is enabled for a project, judge: {} uses gemini-3-flash and non-null model or modelParams return 422. Once enabled, the default is gpt-6.1-terra with {"reasoning":{"effort":"high"}}. Null means omitted. The judge call is billed to the run at the judge model's token prices.
+	// until it lands). Judge model choice is being rolled out. Until it is enabled for a project, judge: {} uses gemini-3-flash and non-null model or modelParams return 422. Once enabled, the default is gpt-6.1-terra with {"reasoning":{"effort":"high"}}. When the project cannot use gpt-6.1-terra (for example US-only routing), judge: {} uses gemini-3-flash. Null means omitted. The judge call is billed to the run at the judge model's token prices.
 	Judge *RunJudgeSettings `json:"judge,omitempty"`
 
 	// KeepAlive Seconds the session's browser stays open after its last run, so a follow-up run reuses the same page, never past the browser's 4 h lifetime. Default 120. Follow-up runs inherit the session's value; send a new value to change it or null to restore the default. Kept time is billed as browser time. Ignored (always 120) for free-tier and Zero Data Retention projects.
 	KeepAlive *int `json:"keepAlive,omitempty"`
 
-	// MaxCostUsd This budget limits model and search charges in USD. New API sessions default to $25. Use $25 as a starting budget unless the user specifies another amount. Follow-ups keep the current budget when you omit this field. An explicit value replaces the current budget. Account credits do not lower this budget.
+	// MaxCostUsd This budget limits model and search charges in USD. New API sessions default to $25. Use $25 as a starting budget unless the user specifies another amount. Follow-ups keep the current budget when you omit this field. An explicit value replaces the current budget. Account credits do not lower this budget. The check runs before each model call or search, so a call that has started can take the session above the budget. Browser time and proxy traffic do not count toward it. Free-plan sessions also have a $10 limit that includes browser and proxy cost.
 	MaxCostUsd *RunCreateRequest_MaxCostUsd `json:"maxCostUsd,omitempty"`
 
-	// Model When omitted, US projects created on or after 16 November 2026 use BU 4.0 (High reasoning when modelParams is also omitted). Web app users without a saved model choice start on BU 4.0. Older US projects retain their previous default; EU and Bedrock-only defaults are unchanged. See https://docs.browser-use.com/cloud/agent/models for defaults and availability. bu-ultrafast and bu-fast are ultrafast presets; they take no modelParams.
+	// Metadata Labels for this run. Up to 10 key-value pairs. Filterable on the runs list and in the dashboard history.
+	Metadata *map[string]string `json:"metadata,omitempty"`
+
+	// Model Omit model on a new session to get the default: bu-4.0 for US projects created on or after 16 November 2026 (UTC), gpt-6-luna for older US projects and for EU projects, gpt-5.6-luna for HIPAA-restricted US projects. Any other newer US project that cannot use bu-4.0 gets gpt-6-luna. Plan and project settings can limit other models: https://docs.browser-use.com/cloud/agent/models. bu-ultrafast and bu-fast are ultrafast presets; they take no modelParams. bu-4.0 and bu-4.0-pro run in the US region only. gpt-6.2-astra and gpt-6.2-sol run in the US region only.
 	Model *RunCreateRequestModel `json:"model,omitempty"`
 
-	// ModelParams Optional provider-native request parameters for the selected model, written with the provider's own field names and values and forwarded unchanged (e.g. {"reasoning": {"effort": "high"}} for OpenAI, {"thinking": {"type": "adaptive"}} for Anthropic, {"thinkingConfig": {"thinkingLevel": "high"}} for Google). Supported paths and values are per-model; an unsupported path, value, or a model that accepts no parameters at all is rejected with 422. Omitting this field applies the model's default parameters (gpt-6-luna defaults to {"reasoning": {"effort": "high"}}); passing {} opts out of that default and leaves the provider's own defaults in place. On OpenAI models, {"service_tier": "priority"} (alias "fast") requests Fast processing at a higher token price; sent alone it keeps the model's default parameters. Beta: {"context": {"keepScreenshots": "2", "trimAtTokens": "80000", "compactAtTokens": "125000"}} controls what the agent keeps in context for the run: trimAtTokens clears old screenshots and tool output in one batch at that mark (keepScreenshots, which needs it, sets how many recent screenshots stay), and compactAtTokens compacts earlier. Values are strings from short per-model lists; like service_tier it keeps the model's default parameters.
+	// ModelParams Optional provider-native request parameters for the selected model, written with the provider's own field names and values and forwarded unchanged (e.g. {"reasoning": {"effort": "high"}} for OpenAI, {"thinking": {"type": "adaptive"}} for Anthropic, {"thinkingConfig": {"thinkingLevel": "high"}} for Google). Supported paths and values are per-model; an unsupported path, value, or a model that accepts no parameters at all is rejected with 422. Omitting this field applies the model's default parameters (gpt-6-luna and the bu-4.0 models default to {"reasoning": {"effort": "high"}}); passing {} opts out of that default and leaves the provider's own defaults in place. On OpenAI models, {"service_tier": "priority"} (alias "fast") requests Fast processing at a higher token price; sent alone it keeps the model's default parameters. Beta: {"context": {"keepScreenshots": "2", "trimAtTokens": "80000", "compactAtTokens": "125000"}} controls what the agent keeps in context for the run: trimAtTokens clears old screenshots and tool output in one batch at that mark (keepScreenshots, which needs it, sets how many recent screenshots stay), and compactAtTokens compacts earlier. Values are strings from short per-model lists; like service_tier it keeps the model's default parameters.
 	ModelParams *map[string]interface{} `json:"modelParams,omitempty"`
 
 	// OpVaultAllowedDomains Hosts every credential from opVaultId may be typed into, e.g. ["amazon.com"]. Omit to derive each item's hosts from its own 1Password website entries; items with no website are then skipped and reported in skippedVaultItems. A host covers its subdomains, so 1Password's ExactDomain autofill setting is not honored either way.
 	OpVaultAllowedDomains *[]string `json:"opVaultAllowedDomains,omitempty"`
 
 	// OpVaultId A 1Password vault id whose items become typed secrets for this run. The project's connected 1Password integration is resolved server-side; no per-item ids are needed.
+	//
+	// Explicit secretBindings and fields from opVaultId share a limit of 20 bindings per run. Each credential field counts as one binding. A username, password, and one-time password from one item count as three bindings. The API rejects requests above this limit with HTTP 422.
 	OpVaultId *string `json:"opVaultId,omitempty"`
 
 	// OutputSchema Optional JSON Schema for the final output (API runs only).
 	OutputSchema *map[string]interface{} `json:"outputSchema,omitempty"`
 
 	// SecretBindings Credentials this run may use without ever seeing them. The agent can ask the server to type a binding by alias on one of its allowed domains; it cannot read the value. Bindings are not persisted past the run.
+	//
+	// Explicit secretBindings and fields from opVaultId share a limit of 20 bindings per run. Each credential field counts as one binding. A username, password, and one-time password from one item count as three bindings. The API rejects requests above this limit with HTTP 422.
 	SecretBindings *[]SecretBinding `json:"secretBindings,omitempty"`
 
 	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
@@ -2263,18 +2284,21 @@ type RunCreateRequestMaxCostUsd0 = float64
 // RunCreateRequestMaxCostUsd1 defines model for RunCreateRequest.MaxCostUsd.1.
 type RunCreateRequestMaxCostUsd1 = string
 
-// RunCreateRequest_MaxCostUsd This budget limits model and search charges in USD. New API sessions default to $25. Use $25 as a starting budget unless the user specifies another amount. Follow-ups keep the current budget when you omit this field. An explicit value replaces the current budget. Account credits do not lower this budget.
+// RunCreateRequest_MaxCostUsd This budget limits model and search charges in USD. New API sessions default to $25. Use $25 as a starting budget unless the user specifies another amount. Follow-ups keep the current budget when you omit this field. An explicit value replaces the current budget. Account credits do not lower this budget. The check runs before each model call or search, so a call that has started can take the session above the budget. Browser time and proxy traffic do not count toward it. Free-plan sessions also have a $10 limit that includes browser and proxy cost.
 type RunCreateRequest_MaxCostUsd struct {
 	union json.RawMessage
 }
 
-// RunCreateRequestModel When omitted, US projects created on or after 16 November 2026 use BU 4.0 (High reasoning when modelParams is also omitted). Web app users without a saved model choice start on BU 4.0. Older US projects retain their previous default; EU and Bedrock-only defaults are unchanged. See https://docs.browser-use.com/cloud/agent/models for defaults and availability. bu-ultrafast and bu-fast are ultrafast presets; they take no modelParams.
+// RunCreateRequestModel Omit model on a new session to get the default: bu-4.0 for US projects created on or after 16 November 2026 (UTC), gpt-6-luna for older US projects and for EU projects, gpt-5.6-luna for HIPAA-restricted US projects. Any other newer US project that cannot use bu-4.0 gets gpt-6-luna. Plan and project settings can limit other models: https://docs.browser-use.com/cloud/agent/models. bu-ultrafast and bu-fast are ultrafast presets; they take no modelParams. bu-4.0 and bu-4.0-pro run in the US region only. gpt-6.2-astra and gpt-6.2-sol run in the US region only.
 type RunCreateRequestModel string
 
 // RunCreateResponse defines model for RunCreateResponse.
 type RunCreateResponse struct {
-	EventsUrl      string                `json:"eventsUrl"`
-	Id             openapi_types.UUID    `json:"id"`
+	EventsUrl string             `json:"eventsUrl"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Metadata Caller-supplied labels set on this run. Omitted when there are none.
+	Metadata       *map[string]string    `json:"metadata,omitempty"`
 	MissingFileIds *[]openapi_types.UUID `json:"missingFileIds,omitempty"`
 	Model          string                `json:"model"`
 	SessionId      openapi_types.UUID    `json:"sessionId"`
@@ -2323,18 +2347,18 @@ type RunEventsResponse struct {
 // RunJudgeSettings Opt-in LLM judgement of the finished run. Presence of this object turns
 // the judge on (send {} for defaults); CP judges the run's trajectory after
 // it goes terminal and surfaces the verdict as RunSummary.judgement (null
-// until it lands). Judge model choice is being rolled out. Until it is enabled for a project, judge: {} uses gemini-3-flash and non-null model or modelParams return 422. Once enabled, the default is gpt-6.1-terra with {"reasoning":{"effort":"high"}}. Null means omitted. The judge call is billed to the run at the judge model's token prices.
+// until it lands). Judge model choice is being rolled out. Until it is enabled for a project, judge: {} uses gemini-3-flash and non-null model or modelParams return 422. Once enabled, the default is gpt-6.1-terra with {"reasoning":{"effort":"high"}}. When the project cannot use gpt-6.1-terra (for example US-only routing), judge: {} uses gemini-3-flash. Null means omitted. The judge call is billed to the run at the judge model's token prices.
 type RunJudgeSettings struct {
 	Context *string `json:"context,omitempty"`
 
-	// Model The judge model, an OpenAI or Google model from this list. Model choice is being rolled out: until enabled for a project, non-null model or modelParams return 422 and judge: {} uses gemini-3-flash. Once enabled, the default is gpt-6.1-terra with reasoning effort high. Null means omitted.
+	// Model The judge model, an OpenAI or Google model from this list. Model choice is being rolled out: until enabled for a project, non-null model or modelParams return 422 and judge: {} uses gemini-3-flash. Once enabled, the default is gpt-6.1-terra with reasoning effort high. When the project cannot use gpt-6.1-terra (for example US-only routing), judge: {} uses gemini-3-flash. Null means omitted.
 	Model *RunJudgeSettingsModel `json:"model,omitempty"`
 
 	// ModelParams Optional provider-native request parameters for the judge model. Model choice is being rolled out: until enabled for a project, non-null model or modelParams return 422. Once enabled, omitted or null applies reasoning effort high where supported, otherwise the model's default parameters; {} leaves provider defaults in place. Unsupported paths or values are rejected with 422. context and service_tier are not supported.
 	ModelParams *map[string]interface{} `json:"modelParams,omitempty"`
 }
 
-// RunJudgeSettingsModel The judge model, an OpenAI or Google model from this list. Model choice is being rolled out: until enabled for a project, non-null model or modelParams return 422 and judge: {} uses gemini-3-flash. Once enabled, the default is gpt-6.1-terra with reasoning effort high. Null means omitted.
+// RunJudgeSettingsModel The judge model, an OpenAI or Google model from this list. Model choice is being rolled out: until enabled for a project, non-null model or modelParams return 422 and judge: {} uses gemini-3-flash. Once enabled, the default is gpt-6.1-terra with reasoning effort high. When the project cannot use gpt-6.1-terra (for example US-only routing), judge: {} uses gemini-3-flash. Null means omitted.
 type RunJudgeSettingsModel string
 
 // RunListResponse defines model for RunListResponse.
@@ -2357,26 +2381,33 @@ type RunStatusResponseStatus string
 
 // RunSummary defines model for RunSummary.
 type RunSummary struct {
-	AttachedFileIds   *[]openapi_types.UUID   `json:"attachedFileIds,omitempty"`
-	ContextLimit      int                     `json:"contextLimit"`
-	CreatedAt         time.Time               `json:"createdAt"`
-	Error             *string                 `json:"error"`
-	Id                openapi_types.UUID      `json:"id"`
-	Judgement         *map[string]interface{} `json:"judgement,omitempty"`
-	Model             string                  `json:"model"`
-	ModelParams       *map[string]interface{} `json:"modelParams,omitempty"`
-	Output            interface{}             `json:"output,omitempty"`
-	OutputSchema      *map[string]interface{} `json:"outputSchema,omitempty"`
-	Result            *string                 `json:"result"`
-	SessionId         openapi_types.UUID      `json:"sessionId"`
-	Status            RunSummaryStatus        `json:"status"`
-	Task              string                  `json:"task"`
-	Title             *string                 `json:"title"`
-	TotalCostUsd      string                  `json:"totalCostUsd"`
-	TotalInputTokens  int                     `json:"totalInputTokens"`
-	TotalOutputTokens int                     `json:"totalOutputTokens"`
-	UpdatedAt         time.Time               `json:"updatedAt"`
-	WorkspaceId       *openapi_types.UUID     `json:"workspaceId"`
+	AttachedFileIds *[]openapi_types.UUID   `json:"attachedFileIds,omitempty"`
+	ContextLimit    int                     `json:"contextLimit"`
+	CreatedAt       time.Time               `json:"createdAt"`
+	DurationSeconds *float64                `json:"durationSeconds,omitempty"`
+	Error           *string                 `json:"error"`
+	Id              openapi_types.UUID      `json:"id"`
+	Judgement       *map[string]interface{} `json:"judgement,omitempty"`
+
+	// Metadata Caller-supplied labels set on this run. Omitted when there are none.
+	Metadata     *map[string]string      `json:"metadata,omitempty"`
+	Model        string                  `json:"model"`
+	ModelParams  *map[string]interface{} `json:"modelParams,omitempty"`
+	Output       interface{}             `json:"output,omitempty"`
+	OutputSchema *map[string]interface{} `json:"outputSchema,omitempty"`
+	Result       *string                 `json:"result"`
+	SessionId    openapi_types.UUID      `json:"sessionId"`
+	Status       RunSummaryStatus        `json:"status"`
+
+	// StepCount Number of recorded LLM calls.
+	StepCount         *int                `json:"stepCount,omitempty"`
+	Task              string              `json:"task"`
+	Title             *string             `json:"title"`
+	TotalCostUsd      string              `json:"totalCostUsd"`
+	TotalInputTokens  int                 `json:"totalInputTokens"`
+	TotalOutputTokens int                 `json:"totalOutputTokens"`
+	UpdatedAt         time.Time           `json:"updatedAt"`
+	WorkspaceId       *openapi_types.UUID `json:"workspaceId"`
 }
 
 // RunSummaryStatus defines model for RunSummary.Status.
@@ -2580,14 +2611,15 @@ type SessionCostResponse struct {
 // show a label + status + time). The heavy per-run fields (result, error,
 // token/cost totals) live on RunSummary and aren't repeated here.
 type SessionInfo struct {
-	CreatedAt   time.Time           `json:"createdAt"`
-	LatestRunId openapi_types.UUID  `json:"latestRunId"`
-	SessionId   openapi_types.UUID  `json:"sessionId"`
-	Status      SessionInfoStatus   `json:"status"`
-	Task        string              `json:"task"`
-	Title       *string             `json:"title"`
-	UpdatedAt   time.Time           `json:"updatedAt"`
-	WorkspaceId *openapi_types.UUID `json:"workspaceId"`
+	CreatedAt       time.Time           `json:"createdAt"`
+	DurationSeconds *float64            `json:"durationSeconds,omitempty"`
+	LatestRunId     openapi_types.UUID  `json:"latestRunId"`
+	SessionId       openapi_types.UUID  `json:"sessionId"`
+	Status          SessionInfoStatus   `json:"status"`
+	Task            string              `json:"task"`
+	Title           *string             `json:"title"`
+	UpdatedAt       time.Time           `json:"updatedAt"`
+	WorkspaceId     *openapi_types.UUID `json:"workspaceId"`
 }
 
 // SessionInfoStatus defines model for SessionInfo.Status.
@@ -2612,12 +2644,15 @@ type SessionNotFoundError struct {
 
 // SessionShareInfo A session's public share-link state (share modal reads/writes this).
 type SessionShareInfo struct {
-	CreatedAt  time.Time          `json:"createdAt"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// ExpiresAt End of the link. A share has it when its create named ttlSeconds or when it has an owner credential.
+	ExpiresAt  *time.Time         `json:"expiresAt,omitempty"`
 	Id         openapi_types.UUID `json:"id"`
 	IsActive   bool               `json:"isActive"`
 	SessionId  openapi_types.UUID `json:"sessionId"`
-	ShareToken string             `json:"shareToken"`
-	ShareUrl   string             `json:"shareUrl"`
+	ShareToken *string            `json:"shareToken,omitempty"`
+	ShareUrl   *string            `json:"shareUrl,omitempty"`
 	ViewCount  int                `json:"viewCount"`
 }
 
@@ -2716,7 +2751,7 @@ type WorkspaceFileInfo struct {
 	// Size File size in bytes
 	Size int `json:"size"`
 
-	// Url Presigned download URL (60s expiry). Only included when `includeUrls=true`.
+	// Url Presigned download URL (expires within 5 minutes). Only included when `includeUrls=true`.
 	Url *string `json:"url,omitempty"`
 }
 
@@ -2805,6 +2840,12 @@ type ListBrowserSessionsBrowsersGetParams struct {
 	AgentSessionId *openapi_types.UUID   `form:"agentSessionId,omitempty" json:"agentSessionId,omitempty"`
 }
 
+// CreateBrowserSessionBrowsersPostParams defines parameters for CreateBrowserSessionBrowsersPost.
+type CreateBrowserSessionBrowsersPostParams struct {
+	// IdempotencyKey A repeat with the same key and the same body answers with the first browser. For an API key, only in the US region and for 24 hours: a repeat with the same API key answers so, and another API key of the project gets 422 for that Idempotency-Key.
+	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
+}
+
 // ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGetParams defines parameters for ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGet.
 type ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGetParams struct {
 	Limit       *int    `form:"limit,omitempty" json:"limit,omitempty"`
@@ -2861,6 +2902,9 @@ type ListRunsRunsGetParams struct {
 	// Cursor Keyset cursor from a prior response.
 	Cursor    *string             `form:"cursor,omitempty" json:"cursor,omitempty"`
 	SessionId *openapi_types.UUID `form:"sessionId,omitempty" json:"sessionId,omitempty"`
+
+	// Metadata Only runs tagged with every one of these terms. `key` matches any value; `key=value` matches exactly. Repeat the param to require more than one (AND).
+	Metadata *[]string `form:"metadata,omitempty" json:"metadata,omitempty"`
 }
 
 // GetRunEventsRunsRunIdEventsGetParams defines parameters for GetRunEventsRunsRunIdEventsGet.
@@ -2893,6 +2937,18 @@ type ListSessionsSessionsGetParams struct {
 // QueueSessionMessageSessionsSessionIdQueuePostParams defines parameters for QueueSessionMessageSessionsSessionIdQueuePost.
 type QueueSessionMessageSessionsSessionIdQueuePostParams struct {
 	XV4QueueDeduplicate *string `json:"X-V4-Queue-Deduplicate,omitempty"`
+}
+
+// CreateSessionShareSessionsSessionIdSharePostJSONBody defines parameters for CreateSessionShareSessionsSessionIdSharePost.
+type CreateSessionShareSessionsSessionIdSharePostJSONBody struct {
+	// TtlSeconds Life of the link in seconds. With no value, only a share with an owner credential ends, after 7 days.
+	TtlSeconds *int `json:"ttlSeconds,omitempty"`
+}
+
+// ListWorkspacesWorkspacesGetParams defines parameters for ListWorkspacesWorkspacesGet.
+type ListWorkspacesWorkspacesGetParams struct {
+	PageSize   *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	PageNumber *int `form:"pageNumber,omitempty" json:"pageNumber,omitempty"`
 }
 
 // DeleteWorkspaceFileWorkspacesWorkspaceIdFilesDeleteParams defines parameters for DeleteWorkspaceFileWorkspacesWorkspaceIdFilesDelete.
@@ -2951,6 +3007,9 @@ type UpdateSessionCostCapSessionsSessionIdCostCapPatchJSONRequestBody = SessionC
 
 // QueueSessionMessageSessionsSessionIdQueuePostJSONRequestBody defines body for QueueSessionMessageSessionsSessionIdQueuePost for application/json ContentType.
 type QueueSessionMessageSessionsSessionIdQueuePostJSONRequestBody = QueueMessageRequest
+
+// CreateSessionShareSessionsSessionIdSharePostJSONRequestBody defines body for CreateSessionShareSessionsSessionIdSharePost for application/json ContentType.
+type CreateSessionShareSessionsSessionIdSharePostJSONRequestBody CreateSessionShareSessionsSessionIdSharePostJSONBody
 
 // UpdateSessionShareSessionsSessionIdSharePutJSONRequestBody defines body for UpdateSessionShareSessionsSessionIdSharePut for application/json ContentType.
 type UpdateSessionShareSessionsSessionIdSharePutJSONRequestBody = SessionShareUpdateRequest
@@ -3653,25 +3712,20 @@ type ClientInterface interface {
 	//
 	// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 	//
-	// List responses intentionally omit per-session presigned recording URLs
-	// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
-	// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-	// session.
+	// `recordingUrl` is always `null` here. Get it from `GET /browsers/{session_id}`.
 	//
 	// Corresponds with GET /browsers (the `ListBrowserSessionsBrowsersGet` operationId).
 	ListBrowserSessionsBrowsersGet(ctx context.Context, params *ListBrowserSessionsBrowsersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateBrowserSessionBrowsersPostWithBody Create Browser Session
 	//
-	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
-	// The full rate is charged upfront when the session starts.
-	// When you stop the session, any unused time is automatically refunded proportionally.
+	// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 	//
-	// Billing is rounded up to the minute (minimum 1 minute).
-	// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+	// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 	//
 	// **Session Limits:**
 	// - All users: Up to 4 hours per session
@@ -3679,19 +3733,17 @@ type ClientInterface interface {
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-	CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateBrowserSessionBrowsersPost Create Browser Session
 	//
-	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
-	// The full rate is charged upfront when the session starts.
-	// When you stop the session, any unused time is automatically refunded proportionally.
+	// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 	//
-	// Billing is rounded up to the minute (minimum 1 minute).
-	// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+	// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 	//
 	// **Session Limits:**
 	// - All users: Up to 4 hours per session
@@ -3699,7 +3751,7 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-	CreateBrowserSessionBrowsersPost(ctx context.Context, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBrowserSessionBrowsersSessionIdGet Get Browser Session
 	//
@@ -3712,9 +3764,7 @@ type ClientInterface interface {
 	//
 	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
-	// **Refund:** When you stop a session, unused time is automatically refunded.
-	// If the session ran for less than 1 hour, you'll receive a proportional refund.
-	// Billing is ceil to the nearest minute (minimum 1 minute).
+	// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -3725,9 +3775,7 @@ type ClientInterface interface {
 	//
 	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
-	// **Refund:** When you stop a session, unused time is automatically refunded.
-	// If the session ran for less than 1 hour, you'll receive a proportional refund.
-	// Billing is ceil to the nearest minute (minimum 1 minute).
+	// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -3769,6 +3817,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with PATCH /browsers/{session_id}/proxy (the `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch` operationId).
 	UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch(ctx context.Context, sessionId openapi_types.UUID, body UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PurgeBrowserSession Purge Browser Session
+	//
+	// Erase a stopped standalone browser's details and downloads, and its recording unless retained by the project. Available only for Zero Data Retention projects.
+	//
+	// Corresponds with POST /browsers/{session_id}/purge (the `PurgeBrowserSession` operationId).
+	PurgeBrowserSession(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListExtensionsExtensionsGet List Extensions
 	//
@@ -4234,7 +4289,7 @@ type ClientInterface interface {
 
 	// PurgeSessionSessionsSessionIdPurgePost Purge Session
 	//
-	// Purge V4 session data; return 202 while active work or uploads defer deletion.
+	// Only for Zero Data Retention projects; others get 403. Purge V4 session data; return 202 while active work or uploads defer deletion.
 	//
 	// Redacts DB records and deletes S3 objects (bcode state, workspace files,
 	// recordings, downloads, staging uploads) for every run in the session. Same
@@ -4316,14 +4371,27 @@ type ClientInterface interface {
 	// Corresponds with GET /sessions/{session_id}/share (the `GetSessionShareSessionsSessionIdShareGet` operationId).
 	GetSessionShareSessionsSessionIdShareGet(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CreateSessionShareSessionsSessionIdSharePostWithBody Create Session Share
+	//
+	// Enable sharing: reactivates the session's existing share (stable token,
+	// so a link that was toggled off keeps working when re-enabled) or creates
+	// one on first use.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
+	CreateSessionShareSessionsSessionIdSharePostWithBody(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateSessionShareSessionsSessionIdSharePost Create Session Share
 	//
 	// Enable sharing: reactivates the session's existing share (stable token,
 	// so a link that was toggled off keeps working when re-enabled) or creates
 	// one on first use.
 	//
+	// Takes a body of the `application/json` content type.
+	//
 	// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
-	CreateSessionShareSessionsSessionIdSharePost(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	CreateSessionShareSessionsSessionIdSharePost(ctx context.Context, sessionId openapi_types.UUID, body CreateSessionShareSessionsSessionIdSharePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateSessionShareSessionsSessionIdSharePutWithBody Update Session Share
 	//
@@ -4353,6 +4421,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /stripe-link (the `GetStripeLinkStatusStripeLinkGet` operationId).
 	GetStripeLinkStatusStripeLinkGet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorkspacesWorkspacesGet List Workspaces
+	//
+	// List the workspaces of the project. A restricted credential gets only the workspaces that it reaches.
+	//
+	// Corresponds with GET /workspaces (the `ListWorkspacesWorkspacesGet` operationId).
+	ListWorkspacesWorkspacesGet(ctx context.Context, params *ListWorkspacesWorkspacesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateWorkspaceWorkspacesPostWithBody Create Workspace
 	//
@@ -4454,10 +4529,7 @@ type ClientInterface interface {
 //
 // List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 //
-// List responses intentionally omit per-session presigned recording URLs
-// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
-// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-// session.
+// `recordingUrl` is always `null` here. Get it from `GET /browsers/{session_id}`.
 //
 // Corresponds with GET /browsers (the `ListBrowserSessionsBrowsersGet` operationId).
 func (c *Client) ListBrowserSessionsBrowsersGet(ctx context.Context, params *ListBrowserSessionsBrowsersGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -4474,15 +4546,13 @@ func (c *Client) ListBrowserSessionsBrowsersGet(ctx context.Context, params *Lis
 
 // CreateBrowserSessionBrowsersPostWithBody Create Browser Session
 //
-// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
-// The full rate is charged upfront when the session starts.
-// When you stop the session, any unused time is automatically refunded proportionally.
+// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 //
-// Billing is rounded up to the minute (minimum 1 minute).
-// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 //
 // **Session Limits:**
 // - All users: Up to 4 hours per session
@@ -4490,8 +4560,8 @@ func (c *Client) ListBrowserSessionsBrowsersGet(ctx context.Context, params *Lis
 // Takes any type of body and a specified content type.
 //
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateBrowserSessionBrowsersPostRequestWithBody(c.Server, contentType, body)
+func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBrowserSessionBrowsersPostRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4504,15 +4574,13 @@ func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, c
 
 // CreateBrowserSessionBrowsersPost Create Browser Session
 //
-// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
-// The full rate is charged upfront when the session starts.
-// When you stop the session, any unused time is automatically refunded proportionally.
+// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 //
-// Billing is rounded up to the minute (minimum 1 minute).
-// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 //
 // **Session Limits:**
 // - All users: Up to 4 hours per session
@@ -4520,8 +4588,8 @@ func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, c
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-func (c *Client) CreateBrowserSessionBrowsersPost(ctx context.Context, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateBrowserSessionBrowsersPostRequest(c.Server, body)
+func (c *Client) CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateBrowserSessionBrowsersPostRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4553,9 +4621,7 @@ func (c *Client) GetBrowserSessionBrowsersSessionIdGet(ctx context.Context, sess
 //
 // Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
-// **Refund:** When you stop a session, unused time is automatically refunded.
-// If the session ran for less than 1 hour, you'll receive a proportional refund.
-// Billing is ceil to the nearest minute (minimum 1 minute).
+// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 //
 // Takes any type of body and a specified content type.
 //
@@ -4576,9 +4642,7 @@ func (c *Client) UpdateBrowserSessionBrowsersSessionIdPatchWithBody(ctx context.
 //
 // Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
-// **Refund:** When you stop a session, unused time is automatically refunded.
-// If the session ran for less than 1 hour, you'll receive a proportional refund.
-// Billing is ceil to the nearest minute (minimum 1 minute).
+// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -4661,6 +4725,23 @@ func (c *Client) UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithBody(ct
 // Corresponds with PATCH /browsers/{session_id}/proxy (the `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch` operationId).
 func (c *Client) UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch(ctx context.Context, sessionId openapi_types.UUID, body UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateBrowserSessionProxyBrowsersSessionIdProxyPatchRequest(c.Server, sessionId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PurgeBrowserSession Purge Browser Session
+//
+// Erase a stopped standalone browser's details and downloads, and its recording unless retained by the project. Available only for Zero Data Retention projects.
+//
+// Corresponds with POST /browsers/{session_id}/purge (the `PurgeBrowserSession` operationId).
+func (c *Client) PurgeBrowserSession(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPurgeBrowserSessionRequest(c.Server, sessionId)
 	if err != nil {
 		return nil, err
 	}
@@ -5575,7 +5656,7 @@ func (c *Client) UpdateSessionCostCapSessionsSessionIdCostCapPatch(ctx context.C
 
 // PurgeSessionSessionsSessionIdPurgePost Purge Session
 //
-// Purge V4 session data; return 202 while active work or uploads defer deletion.
+// Only for Zero Data Retention projects; others get 403. Purge V4 session data; return 202 while active work or uploads defer deletion.
 //
 // Redacts DB records and deletes S3 objects (bcode state, workspace files,
 // recordings, downloads, staging uploads) for every run in the session. Same
@@ -5727,15 +5808,38 @@ func (c *Client) GetSessionShareSessionsSessionIdShareGet(ctx context.Context, s
 	return c.Client.Do(req)
 }
 
+// CreateSessionShareSessionsSessionIdSharePostWithBody Create Session Share
+//
+// Enable sharing: reactivates the session's existing share (stable token,
+// so a link that was toggled off keeps working when re-enabled) or creates
+// one on first use.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
+func (c *Client) CreateSessionShareSessionsSessionIdSharePostWithBody(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSessionShareSessionsSessionIdSharePostRequestWithBody(c.Server, sessionId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // CreateSessionShareSessionsSessionIdSharePost Create Session Share
 //
 // Enable sharing: reactivates the session's existing share (stable token,
 // so a link that was toggled off keeps working when re-enabled) or creates
 // one on first use.
 //
+// Takes a body of the `application/json` content type.
+//
 // Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
-func (c *Client) CreateSessionShareSessionsSessionIdSharePost(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateSessionShareSessionsSessionIdSharePostRequest(c.Server, sessionId)
+func (c *Client) CreateSessionShareSessionsSessionIdSharePost(ctx context.Context, sessionId openapi_types.UUID, body CreateSessionShareSessionsSessionIdSharePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSessionShareSessionsSessionIdSharePostRequest(c.Server, sessionId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5795,6 +5899,23 @@ func (c *Client) UpdateSessionShareSessionsSessionIdSharePut(ctx context.Context
 // Corresponds with GET /stripe-link (the `GetStripeLinkStatusStripeLinkGet` operationId).
 func (c *Client) GetStripeLinkStatusStripeLinkGet(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetStripeLinkStatusStripeLinkGetRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkspacesWorkspacesGet List Workspaces
+//
+// List the workspaces of the project. A restricted credential gets only the workspaces that it reaches.
+//
+// Corresponds with GET /workspaces (the `ListWorkspacesWorkspacesGet` operationId).
+func (c *Client) ListWorkspacesWorkspacesGet(ctx context.Context, params *ListWorkspacesWorkspacesGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkspacesWorkspacesGetRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -6113,18 +6234,18 @@ func NewListBrowserSessionsBrowsersGetRequest(server string, params *ListBrowser
 }
 
 // NewCreateBrowserSessionBrowsersPostRequest calls the generic CreateBrowserSessionBrowsersPost builder with application/json body
-func NewCreateBrowserSessionBrowsersPostRequest(server string, body CreateBrowserSessionBrowsersPostJSONRequestBody) (*http.Request, error) {
+func NewCreateBrowserSessionBrowsersPostRequest(server string, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewCreateBrowserSessionBrowsersPostRequestWithBody(server, "application/json", bodyReader)
+	return NewCreateBrowserSessionBrowsersPostRequestWithBody(server, params, "application/json", bodyReader)
 }
 
 // NewCreateBrowserSessionBrowsersPostRequestWithBody constructs an http.Request for the CreateBrowserSessionBrowsersPost method, with any body, and a specified content type
-func NewCreateBrowserSessionBrowsersPostRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+func NewCreateBrowserSessionBrowsersPostRequestWithBody(server string, params *CreateBrowserSessionBrowsersPostParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -6148,6 +6269,21 @@ func NewCreateBrowserSessionBrowsersPostRequestWithBody(server string, contentTy
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		if params.IdempotencyKey != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", *params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("Idempotency-Key", headerParam0)
+		}
+
+	}
 
 	return req, nil
 }
@@ -6395,6 +6531,40 @@ func NewUpdateBrowserSessionProxyBrowsersSessionIdProxyPatchRequestWithBody(serv
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPurgeBrowserSessionRequest constructs an http.Request for the PurgeBrowserSession method
+func NewPurgeBrowserSessionRequest(server string, sessionId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "session_id", sessionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/browsers/%s/purge", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -7302,6 +7472,18 @@ func NewListRunsRunsGetRequest(server string, params *ListRunsRunsGetParams) (*h
 		if params.SessionId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sessionId", *params.SessionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Metadata != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "metadata", *params.Metadata, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -8236,8 +8418,19 @@ func NewGetSessionShareSessionsSessionIdShareGetRequest(server string, sessionId
 	return req, nil
 }
 
-// NewCreateSessionShareSessionsSessionIdSharePostRequest constructs an http.Request for the CreateSessionShareSessionsSessionIdSharePost method
-func NewCreateSessionShareSessionsSessionIdSharePostRequest(server string, sessionId openapi_types.UUID) (*http.Request, error) {
+// NewCreateSessionShareSessionsSessionIdSharePostRequest calls the generic CreateSessionShareSessionsSessionIdSharePost builder with application/json body
+func NewCreateSessionShareSessionsSessionIdSharePostRequest(server string, sessionId openapi_types.UUID, body CreateSessionShareSessionsSessionIdSharePostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateSessionShareSessionsSessionIdSharePostRequestWithBody(server, sessionId, "application/json", bodyReader)
+}
+
+// NewCreateSessionShareSessionsSessionIdSharePostRequestWithBody constructs an http.Request for the CreateSessionShareSessionsSessionIdSharePost method, with any body, and a specified content type
+func NewCreateSessionShareSessionsSessionIdSharePostRequestWithBody(server string, sessionId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -8262,10 +8455,12 @@ func NewCreateSessionShareSessionsSessionIdSharePostRequest(server string, sessi
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -8334,6 +8529,72 @@ func NewGetStripeLinkStatusStripeLinkGetRequest(server string) (*http.Request, e
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListWorkspacesWorkspacesGetRequest constructs an http.Request for the ListWorkspacesWorkspacesGet method
+func NewListWorkspacesWorkspacesGetRequest(server string, params *ListWorkspacesWorkspacesGetParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/workspaces")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.PageSize != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageSize", *params.PageSize, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.PageNumber != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "pageNumber", *params.PageNumber, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -8794,10 +9055,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 	//
-	// List responses intentionally omit per-session presigned recording URLs
-	// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
-	// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-	// session.
+	// `recordingUrl` is always `null` here. Get it from `GET /browsers/{session_id}`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -8806,15 +9064,13 @@ type ClientWithResponsesInterface interface {
 
 	// CreateBrowserSessionBrowsersPostWithBodyWithResponse Create Browser Session
 	//
-	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
-	// The full rate is charged upfront when the session starts.
-	// When you stop the session, any unused time is automatically refunded proportionally.
+	// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 	//
-	// Billing is rounded up to the minute (minimum 1 minute).
-	// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+	// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 	//
 	// **Session Limits:**
 	// - All users: Up to 4 hours per session
@@ -8822,19 +9078,17 @@ type ClientWithResponsesInterface interface {
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-	CreateBrowserSessionBrowsersPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
+	CreateBrowserSessionBrowsersPostWithBodyWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
 
 	// CreateBrowserSessionBrowsersPostWithResponse Create Browser Session
 	//
-	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+	// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 	//
 	// **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 	//
-	// The full rate is charged upfront when the session starts.
-	// When you stop the session, any unused time is automatically refunded proportionally.
+	// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 	//
-	// Billing is rounded up to the minute (minimum 1 minute).
-	// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+	// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 	//
 	// **Session Limits:**
 	// - All users: Up to 4 hours per session
@@ -8842,7 +9096,7 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-	CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
+	CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
 
 	// GetBrowserSessionBrowsersSessionIdGetWithResponse Get Browser Session
 	//
@@ -8857,9 +9111,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
-	// **Refund:** When you stop a session, unused time is automatically refunded.
-	// If the session ran for less than 1 hour, you'll receive a proportional refund.
-	// Billing is ceil to the nearest minute (minimum 1 minute).
+	// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -8870,9 +9122,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 	//
-	// **Refund:** When you stop a session, unused time is automatically refunded.
-	// If the session ran for less than 1 hour, you'll receive a proportional refund.
-	// Billing is ceil to the nearest minute (minimum 1 minute).
+	// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -8918,6 +9168,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PATCH /browsers/{session_id}/proxy (the `UpdateBrowserSessionProxyBrowsersSessionIdProxyPatch` operationId).
 	UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchWithResponse(ctx context.Context, sessionId openapi_types.UUID, body UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse, error)
+
+	// PurgeBrowserSessionWithResponse Purge Browser Session
+	//
+	// Erase a stopped standalone browser's details and downloads, and its recording unless retained by the project. Available only for Zero Data Retention projects.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /browsers/{session_id}/purge (the `PurgeBrowserSession` operationId).
+	PurgeBrowserSessionWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*PurgeBrowserSessionResponse, error)
 
 	// ListExtensionsExtensionsGetWithResponse List Extensions
 	//
@@ -9437,7 +9696,7 @@ type ClientWithResponsesInterface interface {
 
 	// PurgeSessionSessionsSessionIdPurgePostWithResponse Purge Session
 	//
-	// Purge V4 session data; return 202 while active work or uploads defer deletion.
+	// Only for Zero Data Retention projects; others get 403. Purge V4 session data; return 202 while active work or uploads defer deletion.
 	//
 	// Redacts DB records and deletes S3 objects (bcode state, workspace files,
 	// recordings, downloads, staging uploads) for every run in the session. Same
@@ -9529,16 +9788,27 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /sessions/{session_id}/share (the `GetSessionShareSessionsSessionIdShareGet` operationId).
 	GetSessionShareSessionsSessionIdShareGetWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSessionShareSessionsSessionIdShareGetResponse, error)
 
+	// CreateSessionShareSessionsSessionIdSharePostWithBodyWithResponse Create Session Share
+	//
+	// Enable sharing: reactivates the session's existing share (stable token,
+	// so a link that was toggled off keeps working when re-enabled) or creates
+	// one on first use.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
+	CreateSessionShareSessionsSessionIdSharePostWithBodyWithResponse(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error)
+
 	// CreateSessionShareSessionsSessionIdSharePostWithResponse Create Session Share
 	//
 	// Enable sharing: reactivates the session's existing share (stable token,
 	// so a link that was toggled off keeps working when re-enabled) or creates
 	// one on first use.
 	//
-	// Returns a wrapper object for the known response body format(s).
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
-	CreateSessionShareSessionsSessionIdSharePostWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error)
+	CreateSessionShareSessionsSessionIdSharePostWithResponse(ctx context.Context, sessionId openapi_types.UUID, body CreateSessionShareSessionsSessionIdSharePostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error)
 
 	// UpdateSessionShareSessionsSessionIdSharePutWithBodyWithResponse Update Session Share
 	//
@@ -9570,6 +9840,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /stripe-link (the `GetStripeLinkStatusStripeLinkGet` operationId).
 	GetStripeLinkStatusStripeLinkGetWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetStripeLinkStatusStripeLinkGetResponse, error)
+
+	// ListWorkspacesWorkspacesGetWithResponse List Workspaces
+	//
+	// List the workspaces of the project. A restricted credential gets only the workspaces that it reaches.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /workspaces (the `ListWorkspacesWorkspacesGet` operationId).
+	ListWorkspacesWorkspacesGetWithResponse(ctx context.Context, params *ListWorkspacesWorkspacesGetParams, reqEditors ...RequestEditorFn) (*ListWorkspacesWorkspacesGetResponse, error)
 
 	// CreateWorkspaceWorkspacesPostWithBodyWithResponse Create Workspace
 	//
@@ -10042,6 +10321,47 @@ func (r UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse) StatusCode
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// PurgeBrowserSessionResponse202Headers the declared response headers of an HTTP 202 response for PurgeBrowserSession
+type PurgeBrowserSessionResponse202Headers struct {
+	RetryAfter *int
+}
+
+type PurgeBrowserSessionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *PurgeBrowserSessionResponse202Headers
+}
+
+// GetBody returns the raw response body bytes
+func (r PurgeBrowserSessionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PurgeBrowserSessionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PurgeBrowserSessionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PurgeBrowserSessionResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12263,6 +12583,57 @@ func (r GetStripeLinkStatusStripeLinkGetResponse) ContentType() string {
 	return ""
 }
 
+type ListWorkspacesWorkspacesGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items      []WorkspaceInfo `json:"items"`
+		PageNumber int             `json:"pageNumber"`
+		PageSize   int             `json:"pageSize"`
+		TotalItems int             `json:"totalItems"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkspacesWorkspacesGetResponse) GetJSON200() *struct {
+	Items      []WorkspaceInfo `json:"items"`
+	PageNumber int             `json:"pageNumber"`
+	PageSize   int             `json:"pageSize"`
+	TotalItems int             `json:"totalItems"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkspacesWorkspacesGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkspacesWorkspacesGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkspacesWorkspacesGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkspacesWorkspacesGetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type CreateWorkspaceWorkspacesPostResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12637,10 +13008,7 @@ func (r GetWorkspaceSizeWorkspacesWorkspaceIdSizeGetResponse) ContentType() stri
 //
 // List browser sessions, 10 per page by default (`pageSize` up to 100). Pass `filterBy=active` for running browsers or `filterBy=stopped` for stopped ones. Filter by `metadata` labels or `agentSessionId`.
 //
-// List responses intentionally omit per-session presigned recording URLs
-// (`recordingUrl` is always `null` here). Clients should fetch the recording URL on demand via
-// `GET /browsers/{session_id}`, which signs exactly one URL for a single
-// session.
+// `recordingUrl` is always `null` here. Get it from `GET /browsers/{session_id}`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -12655,15 +13023,13 @@ func (c *ClientWithResponses) ListBrowserSessionsBrowsersGetWithResponse(ctx con
 
 // CreateBrowserSessionBrowsersPostWithBodyWithResponse Create Browser Session
 //
-// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
-// The full rate is charged upfront when the session starts.
-// When you stop the session, any unused time is automatically refunded proportionally.
+// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 //
-// Billing is rounded up to the minute (minimum 1 minute).
-// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 //
 // **Session Limits:**
 // - All users: Up to 4 hours per session
@@ -12671,8 +13037,8 @@ func (c *ClientWithResponses) ListBrowserSessionsBrowsersGetWithResponse(ctx con
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error) {
-	rsp, err := c.CreateBrowserSessionBrowsersPostWithBody(ctx, contentType, body, reqEditors...)
+func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithBodyWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error) {
+	rsp, err := c.CreateBrowserSessionBrowsersPostWithBody(ctx, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -12681,15 +13047,13 @@ func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithBodyWithRespon
 
 // CreateBrowserSessionBrowsersPostWithResponse Create Browser Session
 //
-// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Closing the CDP connection does not stop it.
+// Create a cloud browser and get its `cdpUrl`. It runs until you stop it with `PATCH /browsers/{session_id}` and `{"action": "stop"}`, or until its `timeout` ends: default 60 minutes, up to 240. Running browsers can end earlier when the project runs out of credits. Closing the CDP connection does not stop it.
 //
 // **Pricing:** Browser sessions are charged per browser-hour at your account rate, shown on your billing page.
 //
-// The full rate is charged upfront when the session starts.
-// When you stop the session, any unused time is automatically refunded proportionally.
+// You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). For example, 30 minutes cost half the hourly rate.
 //
-// Billing is rounded up to the minute (minimum 1 minute).
-// For example, if you stop a session after 30 minutes, you'll be refunded half the charged amount.
+// The charge comes after the browser stops. Some browsers are charged for the whole `timeout` at the start instead, and the unused time is refunded at the stop.
 //
 // **Session Limits:**
 // - All users: Up to 4 hours per session
@@ -12697,8 +13061,8 @@ func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithBodyWithRespon
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
-func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error) {
-	rsp, err := c.CreateBrowserSessionBrowsersPost(ctx, body, reqEditors...)
+func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error) {
+	rsp, err := c.CreateBrowserSessionBrowsersPost(ctx, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -12724,9 +13088,7 @@ func (c *ClientWithResponses) GetBrowserSessionBrowsersSessionIdGetWithResponse(
 //
 // Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
-// **Refund:** When you stop a session, unused time is automatically refunded.
-// If the session ran for less than 1 hour, you'll receive a proportional refund.
-// Billing is ceil to the nearest minute (minimum 1 minute).
+// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -12743,9 +13105,7 @@ func (c *ClientWithResponses) UpdateBrowserSessionBrowsersSessionIdPatchWithBody
 //
 // Stop a browser session with `{"action": "stop"}`. Closing the CDP connection does not stop the browser; this call does. Stopping cannot be undone.
 //
-// **Refund:** When you stop a session, unused time is automatically refunded.
-// If the session ran for less than 1 hour, you'll receive a proportional refund.
-// Billing is ceil to the nearest minute (minimum 1 minute).
+// **Billing:** You pay for the time the browser ran, rounded up to the minute (minimum 1 minute). Unused time that was charged at the start is refunded.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -12820,6 +13180,21 @@ func (c *ClientWithResponses) UpdateBrowserSessionProxyBrowsersSessionIdProxyPat
 		return nil, err
 	}
 	return ParseUpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse(rsp)
+}
+
+// PurgeBrowserSessionWithResponse Purge Browser Session
+//
+// Erase a stopped standalone browser's details and downloads, and its recording unless retained by the project. Available only for Zero Data Retention projects.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /browsers/{session_id}/purge (the `PurgeBrowserSession` operationId).
+func (c *ClientWithResponses) PurgeBrowserSessionWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*PurgeBrowserSessionResponse, error) {
+	rsp, err := c.PurgeBrowserSession(ctx, sessionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePurgeBrowserSessionResponse(rsp)
 }
 
 // ListExtensionsExtensionsGetWithResponse List Extensions
@@ -13604,7 +13979,7 @@ func (c *ClientWithResponses) UpdateSessionCostCapSessionsSessionIdCostCapPatchW
 
 // PurgeSessionSessionsSessionIdPurgePostWithResponse Purge Session
 //
-// Purge V4 session data; return 202 while active work or uploads defer deletion.
+// Only for Zero Data Retention projects; others get 403. Purge V4 session data; return 202 while active work or uploads defer deletion.
 //
 // Redacts DB records and deletes S3 objects (bcode state, workspace files,
 // recordings, downloads, staging uploads) for every run in the session. Same
@@ -13738,17 +14113,34 @@ func (c *ClientWithResponses) GetSessionShareSessionsSessionIdShareGetWithRespon
 	return ParseGetSessionShareSessionsSessionIdShareGetResponse(rsp)
 }
 
+// CreateSessionShareSessionsSessionIdSharePostWithBodyWithResponse Create Session Share
+//
+// Enable sharing: reactivates the session's existing share (stable token,
+// so a link that was toggled off keeps working when re-enabled) or creates
+// one on first use.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
+func (c *ClientWithResponses) CreateSessionShareSessionsSessionIdSharePostWithBodyWithResponse(ctx context.Context, sessionId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error) {
+	rsp, err := c.CreateSessionShareSessionsSessionIdSharePostWithBody(ctx, sessionId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateSessionShareSessionsSessionIdSharePostResponse(rsp)
+}
+
 // CreateSessionShareSessionsSessionIdSharePostWithResponse Create Session Share
 //
 // Enable sharing: reactivates the session's existing share (stable token,
 // so a link that was toggled off keeps working when re-enabled) or creates
 // one on first use.
 //
-// Returns a wrapper object for the known response body format(s).
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /sessions/{session_id}/share (the `CreateSessionShareSessionsSessionIdSharePost` operationId).
-func (c *ClientWithResponses) CreateSessionShareSessionsSessionIdSharePostWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error) {
-	rsp, err := c.CreateSessionShareSessionsSessionIdSharePost(ctx, sessionId, reqEditors...)
+func (c *ClientWithResponses) CreateSessionShareSessionsSessionIdSharePostWithResponse(ctx context.Context, sessionId openapi_types.UUID, body CreateSessionShareSessionsSessionIdSharePostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSessionShareSessionsSessionIdSharePostResponse, error) {
+	rsp, err := c.CreateSessionShareSessionsSessionIdSharePost(ctx, sessionId, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -13802,6 +14194,21 @@ func (c *ClientWithResponses) GetStripeLinkStatusStripeLinkGetWithResponse(ctx c
 		return nil, err
 	}
 	return ParseGetStripeLinkStatusStripeLinkGetResponse(rsp)
+}
+
+// ListWorkspacesWorkspacesGetWithResponse List Workspaces
+//
+// List the workspaces of the project. A restricted credential gets only the workspaces that it reaches.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /workspaces (the `ListWorkspacesWorkspacesGet` operationId).
+func (c *ClientWithResponses) ListWorkspacesWorkspacesGetWithResponse(ctx context.Context, params *ListWorkspacesWorkspacesGetParams, reqEditors ...RequestEditorFn) (*ListWorkspacesWorkspacesGetResponse, error) {
+	rsp, err := c.ListWorkspacesWorkspacesGet(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkspacesWorkspacesGetResponse(rsp)
 }
 
 // CreateWorkspaceWorkspacesPostWithBodyWithResponse Create Workspace
@@ -14050,6 +14457,9 @@ func ParseCreateBrowserSessionBrowsersPostResponse(rsp *http.Response) (*CreateB
 		}
 		response.JSON404 = &dest
 
+	case rsp.StatusCode == 409:
+		break // No content-type
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest ValidationError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -14063,6 +14473,9 @@ func ParseCreateBrowserSessionBrowsersPostResponse(rsp *http.Response) (*CreateB
 			return nil, err
 		}
 		response.JSON429 = &dest
+
+	case rsp.StatusCode == 503:
+		break // No content-type
 
 	}
 
@@ -14260,6 +14673,35 @@ func ParseUpdateBrowserSessionProxyBrowsersSessionIdProxyPatchResponse(rsp *http
 	case rsp.StatusCode == 502:
 		break // No content-type
 
+	}
+
+	return response, nil
+}
+
+// ParsePurgeBrowserSessionResponse parses an HTTP response from a PurgeBrowserSessionWithResponse call
+func ParsePurgeBrowserSessionResponse(rsp *http.Response) (*PurgeBrowserSessionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PurgeBrowserSessionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers PurgeBrowserSessionResponse202Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers202 = &headers
 	}
 
 	return response, nil
@@ -15999,6 +16441,40 @@ func ParseGetStripeLinkStatusStripeLinkGetResponse(rsp *http.Response) (*GetStri
 			return nil, err
 		}
 		response.JSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkspacesWorkspacesGetResponse parses an HTTP response from a ListWorkspacesWorkspacesGetWithResponse call
+func ParseListWorkspacesWorkspacesGetResponse(rsp *http.Response) (*ListWorkspacesWorkspacesGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkspacesWorkspacesGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items      []WorkspaceInfo `json:"items"`
+			PageNumber int             `json:"pageNumber"`
+			PageSize   int             `json:"pageSize"`
+			TotalItems int             `json:"totalItems"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case rsp.StatusCode == 422:
+		break // No content-type
 
 	}
 
