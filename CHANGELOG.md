@@ -2,6 +2,14 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.5.1, 2026-12-28
+
+- Documentation only for the client. Doc comments changed for `SecretBinding.Category`, `SecretBinding.SwapRules`, `SecretBinding.Ttl`, `SecretBindingCategory`, `SecureTokenBinding`, `CreateBrowserSessionRequest.SecretBindings`, `CreateBrowserSessionRequest.SecureTokens`, `RunCreateRequest.SecureTokens`, `BrowserSessionView.Secrets` and `BrowserSessionItemView.Secrets`.
+- Secure Tokens are now described as a public beta instead of a private beta. The comments say they are not available on the EU deployment or for Zero Data Retention projects, and no longer say Browser Use turns them on per project.
+- `CreateBrowserSessionRequest.SecretBindings` now says the EU deployment ignores the field, so its answer has no `secrets`.
+- The comments for `CreateSecureTokenSecureTokensPost`, `GetSecureTokenSecureTokensSecureTokenIdGet` and their `WithBody` and `WithResponse` variants, on `Client`, `ClientWithResponses` and both interfaces, now say the EU deployment answers `404`. The create comments also say a Zero Data Retention project gets `403`.
+- No exported API changes.
+
 ## v0.5.0, 2026-12-27
 
 - Breaking: `CreateBrowserSessionBrowsersPost`, `CreateBrowserSessionBrowsersPostWithBody`, `CreateBrowserSessionBrowsersPostWithResponse` and `CreateBrowserSessionBrowsersPostWithBodyWithResponse` now take a `*CreateBrowserSessionBrowsersPostParams` argument after the context. `NewCreateBrowserSessionBrowsersPostRequest` and `NewCreateBrowserSessionBrowsersPostRequestWithBody` take it after the server. The new type has an optional `IdempotencyKey` field sent as the `Idempotency-Key` header. Pass `nil` to keep the old behavior.

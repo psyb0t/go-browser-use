@@ -1644,7 +1644,7 @@ type BrowserSessionItemView struct {
 	// RecordingUrl Presigned URL to download the session recording. Only populated on `GET /browsers/{session_id}`; always `null` in list responses.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
 
-	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
+	// Secrets **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	Secrets *[]SecureToken `json:"secrets,omitempty"`
 
 	// SolveCaptchas Effective CAPTCHA solving setting.
@@ -1736,7 +1736,7 @@ type BrowserSessionView struct {
 	// RecordingUrl Presigned URL to download the session recording, if recording was enabled. Only populated on GET /browsers/{session_id}: the upload starts when the browser stops, so it is never ready in the stop response.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
 
-	// Secrets **Private beta.** Browser Use turns Secure Tokens on for each project on request. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
+	// Secrets **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	Secrets *[]SecureToken `json:"secrets,omitempty"`
 
 	// SolveCaptchas Effective CAPTCHA solving setting.
@@ -1795,10 +1795,10 @@ type CreateBrowserSessionRequest struct {
 	ProfileId        *openapi_types.UUID `json:"profileId,omitempty"`
 	ProxyCountryCode *ProxyCountryCode   `json:"proxyCountryCode,omitempty"`
 
-	// SecretBindings **Private beta.** Browser Use turns Secure Tokens on for each project on request. Inline secrets that the browser holds as secure tokens. The answer gives the token of each one in `secrets`. A project outside the beta gets no `secrets` in the answer, because the API ignores this field. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecretBindings **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. Inline secrets that the browser holds as secure tokens. The answer gives the token of each one in `secrets`. The EU deployment ignores this field, so its answer has no `secrets`. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecretBindings *[]SecureTokenBinding `json:"secretBindings,omitempty"`
 
-	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The browser gets their secrets, and each secure link works one time. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. IDs of submitted secure links without `browserId`. The browser gets their secrets, and each secure link works one time. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
 
 	// SolveCaptchas Whether the browser detects and solves CAPTCHAs on its own. Set to false to handle CAPTCHAs yourself. Defaults to true.
@@ -2262,7 +2262,7 @@ type RunCreateRequest struct {
 	// Explicit secretBindings and fields from opVaultId share a limit of 20 bindings per run. Each credential field counts as one binding. A username, password, and one-time password from one item count as three bindings. The API rejects requests above this limit with HTTP 422.
 	SecretBindings *[]SecretBinding `json:"secretBindings,omitempty"`
 
-	// SecureTokens **Private beta.** Browser Use turns Secure Tokens on for each project on request. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. IDs of submitted secure links without `browserId`. The run gets their secrets, and each secure link works one time. Not available with `externalBrowser`. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]openapi_types.UUID `json:"secureTokens,omitempty"`
 
 	// SessionId Continue this session; omit to start a new session.
@@ -2429,18 +2429,18 @@ type SecretBinding struct {
 	// AllowedDomains Hosts the secret may be typed into, e.g. ["github.com"]. A host covers its subdomains. Bare hostnames only — no scheme, port, path, or wildcard. Required, except for a binding with `category` and `swapRules`.
 	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
 
-	// Category **Private beta.** Browser Use turns Secure Tokens on for each project on request. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// Category **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
 	Category *SecretBindingCategory `json:"category,omitempty"`
 	Source   SecretBinding_Source   `json:"source"`
 
-	// SwapRules **Private beta.** Browser Use turns Secure Tokens on for each project on request. Needs `category`. Where the relay can replace the token with the value. When present, only these rules decide where the relay swaps.
+	// SwapRules **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. Needs `category`. Where the relay can replace the token with the value. When present, only these rules decide where the relay swaps.
 	SwapRules *[]SwapRule `json:"swapRules,omitempty"`
 
-	// Ttl **Private beta.** Browser Use turns Secure Tokens on for each project on request. Needs `category`. Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
+	// Ttl **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. Needs `category`. Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
 	Ttl *int `json:"ttl,omitempty"`
 }
 
-// SecretBindingCategory **Private beta.** Browser Use turns Secure Tokens on for each project on request. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
+// SecretBindingCategory **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. Makes the binding a secure token: the agent gets a dummy token, and a relay swaps it for the value in requests to the hosts of the rules. Needs an inline source. See [Secure Tokens](/cloud/guides/secure-tokens).
 type SecretBindingCategory string
 
 // SecretBinding_Source defines model for SecretBinding.Source.
@@ -2454,7 +2454,7 @@ type SecureToken struct {
 	Token string `json:"token"`
 }
 
-// SecureTokenBinding **Private beta.** Browser Use turns Secure Tokens on for each project on request. One inline secret that the browser holds as a secure token. A binding needs `allowedDomains` or `swapRules`, and its value has at most 4000 bytes, and at most 4096 bytes in its JSON form. See [Secure Tokens](/cloud/guides/secure-tokens).
+// SecureTokenBinding **Public beta.** Not available on the EU deployment or for Zero Data Retention projects. One inline secret that the browser holds as a secure token. A binding needs `allowedDomains` or `swapRules`, and its value has at most 4000 bytes, and at most 4096 bytes in its JSON form. See [Secure Tokens](/cloud/guides/secure-tokens).
 type SecureTokenBinding struct {
 	// Alias Name of the secret: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
 	Alias string `json:"alias"`
@@ -4118,7 +4118,7 @@ type ClientInterface interface {
 
 	// CreateSecureTokenSecureTokensPostWithBody Create Secure Link
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 	//
 	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 	//
@@ -4133,7 +4133,7 @@ type ClientInterface interface {
 
 	// CreateSecureTokenSecureTokensPost Create Secure Link
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 	//
 	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 	//
@@ -4148,7 +4148,7 @@ type ClientInterface interface {
 
 	// GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`.
 	//
 	// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
 	//
@@ -5355,7 +5355,7 @@ func (c *Client) GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId opena
 
 // CreateSecureTokenSecureTokensPostWithBody Create Secure Link
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 //
 // Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 //
@@ -5380,7 +5380,7 @@ func (c *Client) CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, 
 
 // CreateSecureTokenSecureTokensPost Create Secure Link
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 //
 // Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 //
@@ -5405,7 +5405,7 @@ func (c *Client) CreateSecureTokenSecureTokensPost(ctx context.Context, body Cre
 
 // GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`.
 //
 // Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
 //
@@ -9511,7 +9511,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 	//
 	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 	//
@@ -9526,7 +9526,7 @@ type ClientWithResponsesInterface interface {
 
 	// CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 	//
 	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 	//
@@ -9541,7 +9541,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
 	//
-	// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+	// **Public beta.** The EU deployment has no Secure Tokens and answers `404`.
 	//
 	// Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
 	//
@@ -13716,7 +13716,7 @@ func (c *ClientWithResponses) GetRunStatusRunsRunIdStatusGetWithResponse(ctx con
 
 // CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 //
 // Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 //
@@ -13737,7 +13737,7 @@ func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithBodyWithRespo
 
 // CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`. A Zero Data Retention project gets `403`.
 //
 // Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
 //
@@ -13758,7 +13758,7 @@ func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithResponse(ctx 
 
 // GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
 //
-// **Private beta.** Browser Use turns Secure Tokens on for each project on request. A project outside the beta gets `404`.
+// **Public beta.** The EU deployment has no Secure Tokens and answers `404`.
 //
 // Read the status of a secure link. After the person submits the values, the answer has a secure token for each secret. Read a secure link with the API key that created it.
 //
