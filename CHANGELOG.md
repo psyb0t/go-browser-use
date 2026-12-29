@@ -2,6 +2,17 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.6.0, 2026-12-29
+
+- Breaking: `CreateBrowserSessionRequest.SecureTokens` changed from `*[]openapi_types.UUID` to `*[]CreateBrowserSessionRequest_SecureTokens_Item`, and `RunCreateRequest.SecureTokens` changed to `*[]RunCreateRequest_SecureTokens_Item`. Each item is a union. Use `FromSecureLinkBinding` or `FromSecureTokenBinding` to set it and `AsSecureLinkBinding` or `AsSecureTokenBinding` to read it. A plain secure link ID string still works but is deprecated.
+- Breaking: removed `SecretBinding.Category`, `SecretBinding.SwapRules`, `SecretBinding.Ttl`, `SecretBindingCategory` and its constants `SecretBindingCategoryEmail`, `SecretBindingCategoryToken` and `SecretBindingCategoryUsername`. `SecretBinding.AllowedDomains` changed from `*[]string` to `[]string`.
+- Breaking: `ClientInterface` and `ClientWithResponsesInterface` gained methods, so types that implement them must add `AddRunSecureTokensRunsRunIdSecureTokensPost`, `AddRunSecureTokensRunsRunIdSecureTokensPostWithBody` and the `WithResponse` variants.
+- Added `AddRunSecureTokensRunsRunIdSecureTokensPost` (`POST /runs/{run_id}/secure-tokens`) with `AddRunSecureTokensRunsRunIdSecureTokensPostWithBody`, the `WithResponse` variants, `AddRunSecureTokensRunsRunIdSecureTokensPostResponse`, `AddRunSecureTokensRunsRunIdSecureTokensPostJSONRequestBody`, `NewAddRunSecureTokensRunsRunIdSecureTokensPostRequest`, `NewAddRunSecureTokensRunsRunIdSecureTokensPostRequestWithBody` and `ParseAddRunSecureTokensRunsRunIdSecureTokensPostResponse`.
+- Added the types `RunSecureTokensRequest`, `RunSecureTokensRequest_SecureTokens_Item`, `RunSecureTokensResponse`, `SecureLinkBinding`, `SecureLinkSource`, `SecureLinkSourceType` and the constant `SecureLinkSourceTypeSecureLink`.
+- Added `SecureTokens` to `BrowserSessionView`, `BrowserSessionItemView`, `RunCreateResponse` and `SecureTokenView`.
+- Deprecated `Secrets` on `BrowserSessionView` and `BrowserSessionItemView`, and `CreateBrowserSessionRequest.SecretBindings`. Use `SecureTokens`, which has the same content.
+- Secure Tokens docs now say a browser has at most 20 secrets, and a Zero Data Retention project can use only inline values.
+
 ## v0.5.1, 2026-12-28
 
 - Documentation only for the client. Doc comments changed for `SecretBinding.Category`, `SecretBinding.SwapRules`, `SecretBinding.Ttl`, `SecretBindingCategory`, `SecureTokenBinding`, `CreateBrowserSessionRequest.SecretBindings`, `CreateBrowserSessionRequest.SecureTokens`, `RunCreateRequest.SecureTokens`, `BrowserSessionView.Secrets` and `BrowserSessionItemView.Secrets`.
