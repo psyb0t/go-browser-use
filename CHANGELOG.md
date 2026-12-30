@@ -2,6 +2,13 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.7.0, 2026-12-30
+
+- Breaking: `ClientInterface` and `ClientWithResponsesInterface` gained methods, so types that implement them must add `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost`, `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody` and the `WithResponse` variants.
+- Added `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` (`POST /browsers/{browser_id}/secure-tokens`) with `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody` and the `WithResponse` variants on `Client` and `ClientWithResponses`. It adds secrets to an existing browser, which has at most 20 secrets, old and new.
+- Added `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse`, `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody`, `NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequest`, `NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequestWithBody` and `ParseAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse`.
+- Added the types `BrowserSecureTokensRequest`, `BrowserSecureTokensRequest_SecureTokens_Item` and `BrowserSecureTokensResponse`, plus the 422 detail types `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0`, `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1` and `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail`.
+
 ## v0.6.0, 2026-12-29
 
 - Breaking: `CreateBrowserSessionRequest.SecureTokens` changed from `*[]openapi_types.UUID` to `*[]CreateBrowserSessionRequest_SecureTokens_Item`, and `RunCreateRequest.SecureTokens` changed to `*[]RunCreateRequest_SecureTokens_Item`. Each item is a union. Use `FromSecureLinkBinding` or `FromSecureTokenBinding` to set it and `AsSecureLinkBinding` or `AsSecureTokenBinding` to read it. A plain secure link ID string still works but is deprecated.

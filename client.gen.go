@@ -1599,6 +1599,23 @@ type BrowserProxyView struct {
 // BrowserProxyViewMode defines model for BrowserProxyView.Mode.
 type BrowserProxyViewMode string
 
+// BrowserSecureTokensRequest defines model for BrowserSecureTokensRequest.
+type BrowserSecureTokensRequest struct {
+	// SecureTokens The secrets to add: inline values, and submitted secure links without `browserId`. Each item has the same form as in the create of a browser. The browser has at most 20 secrets, old and new.
+	SecureTokens []BrowserSecureTokensRequest_SecureTokens_Item `json:"secureTokens"`
+}
+
+// BrowserSecureTokensRequest_SecureTokens_Item defines model for BrowserSecureTokensRequest.secureTokens.Item.
+type BrowserSecureTokensRequest_SecureTokens_Item struct {
+	union json.RawMessage
+}
+
+// BrowserSecureTokensResponse defines model for BrowserSecureTokensResponse.
+type BrowserSecureTokensResponse struct {
+	// SecureTokens The secure token of each secret of the browser, old and new.
+	SecureTokens []SecureToken `json:"secureTokens"`
+}
+
 // BrowserSessionItemView View model for representing a browser session in list views.
 type BrowserSessionItemView struct {
 	// AgentSessionId ID of the agent session that created this browser (None for standalone BaaS sessions)
@@ -2887,6 +2904,17 @@ type CreateBrowserSessionBrowsersPostParams struct {
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 defines parameters for AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost.
+type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 = string
+
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1 defines parameters for AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost.
+type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1 = []ValidationError
+
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail defines parameters for AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost.
+type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail struct {
+	union json.RawMessage
+}
+
 // ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGetParams defines parameters for ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGet.
 type ListBrowserSessionDownloadsBrowsersSessionIdDownloadsGetParams struct {
 	Limit       *int    `form:"limit,omitempty" json:"limit,omitempty"`
@@ -3024,6 +3052,9 @@ type ListWorkspaceFilesWorkspacesWorkspaceIdFilesGetParamsContentDisposition str
 // CreateBrowserSessionBrowsersPostJSONRequestBody defines body for CreateBrowserSessionBrowsersPost for application/json ContentType.
 type CreateBrowserSessionBrowsersPostJSONRequestBody = CreateBrowserSessionRequest
 
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody defines body for AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost for application/json ContentType.
+type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody = BrowserSecureTokensRequest
+
 // UpdateBrowserSessionBrowsersSessionIdPatchJSONRequestBody defines body for UpdateBrowserSessionBrowsersSessionIdPatch for application/json ContentType.
 type UpdateBrowserSessionBrowsersSessionIdPatchJSONRequestBody = UpdateBrowserSessionRequest
 
@@ -3136,6 +3167,68 @@ func (t APIKeySpendLimitError_Detail) MarshalJSON() ([]byte, error) {
 }
 
 func (t *APIKeySpendLimitError_Detail) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSecureTokenBinding returns the union data inside the BrowserSecureTokensRequest_SecureTokens_Item as a SecureTokenBinding
+func (t BrowserSecureTokensRequest_SecureTokens_Item) AsSecureTokenBinding() (SecureTokenBinding, error) {
+	var body SecureTokenBinding
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureTokenBinding overwrites any union data inside the BrowserSecureTokensRequest_SecureTokens_Item as the provided SecureTokenBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) FromSecureTokenBinding(v SecureTokenBinding) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureTokenBinding performs a merge with any union data inside the BrowserSecureTokensRequest_SecureTokens_Item, using the provided SecureTokenBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) MergeSecureTokenBinding(v SecureTokenBinding) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecureLinkBinding returns the union data inside the BrowserSecureTokensRequest_SecureTokens_Item as a SecureLinkBinding
+func (t BrowserSecureTokensRequest_SecureTokens_Item) AsSecureLinkBinding() (SecureLinkBinding, error) {
+	var body SecureLinkBinding
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureLinkBinding overwrites any union data inside the BrowserSecureTokensRequest_SecureTokens_Item as the provided SecureLinkBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) FromSecureLinkBinding(v SecureLinkBinding) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureLinkBinding performs a merge with any union data inside the BrowserSecureTokensRequest_SecureTokens_Item, using the provided SecureLinkBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) MergeSecureLinkBinding(v SecureLinkBinding) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BrowserSecureTokensRequest_SecureTokens_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -3813,6 +3906,68 @@ func (t *ValidationError_Loc_Item) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 returns the union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail as a AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0
+func (t AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) AsAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0() (AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0, error) {
+	var body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 overwrites any union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail as the provided AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0
+func (t *AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) FromAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0(v AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 performs a merge with any union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail, using the provided AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0
+func (t *AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) MergeAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0(v AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1 returns the union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail as a AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1
+func (t AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) AsAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1() (AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1, error) {
+	var body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1 overwrites any union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail as the provided AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1
+func (t *AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) FromAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1(v AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1 performs a merge with any union data inside the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail, using the provided AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1
+func (t *AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) MergeAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1(v AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsAddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0 returns the union data inside the AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBody_Detail as a AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0
 func (t AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBody_Detail) AsAddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0() (AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0, error) {
 	var body AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0
@@ -4055,6 +4210,36 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 	CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody Add Secure Tokens
+	//
+	// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+	//
+	// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+	//
+	// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+	//
+	// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+	AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody(ctx context.Context, browserId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost Add Secure Tokens
+	//
+	// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+	//
+	// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+	//
+	// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+	//
+	// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+	AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost(ctx context.Context, browserId openapi_types.UUID, body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetBrowserSessionBrowsersSessionIdGet Get Browser Session
 	//
@@ -4923,6 +5108,56 @@ func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, p
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 func (c *Client) CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateBrowserSessionBrowsersPostRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody Add Secure Tokens
+//
+// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+//
+// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+//
+// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+//
+// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+func (c *Client) AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody(ctx context.Context, browserId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequestWithBody(c.Server, browserId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost Add Secure Tokens
+//
+// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+//
+// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+//
+// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+//
+// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+func (c *Client) AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost(ctx context.Context, browserId openapi_types.UUID, body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequest(c.Server, browserId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6667,6 +6902,53 @@ func NewCreateBrowserSessionBrowsersPostRequestWithBody(server string, params *C
 		}
 
 	}
+
+	return req, nil
+}
+
+// NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequest calls the generic AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost builder with application/json body
+func NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequest(server string, browserId openapi_types.UUID, body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequestWithBody(server, browserId, "application/json", bodyReader)
+}
+
+// NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequestWithBody constructs an http.Request for the AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost method, with any body, and a specified content type
+func NewAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostRequestWithBody(server string, browserId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "browser_id", browserId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/browsers/%s/secure-tokens", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -9528,6 +9810,36 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 	CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
 
+	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
+	//
+	// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+	//
+	// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+	//
+	// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+	//
+	// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+	AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse(ctx context.Context, browserId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse, error)
+
+	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithResponse Add Secure Tokens
+	//
+	// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+	//
+	// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+	//
+	// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+	//
+	// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+	AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithResponse(ctx context.Context, browserId openapi_types.UUID, body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse, error)
+
 	// GetBrowserSessionBrowsersSessionIdGetWithResponse Get Browser Session
 	//
 	// Get detailed browser session information including status and URLs.
@@ -10534,6 +10846,124 @@ func (r CreateBrowserSessionBrowsersPostResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateBrowserSessionBrowsersPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *BrowserSecureTokensResponse
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON413 the response for an HTTP 413 `application/json` response
+	JSON413 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *struct {
+		Detail AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+	}
+	// JSON502 the response for an HTTP 502 `application/json` response
+	JSON502 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *struct {
+		Detail string `json:"detail"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON200() *BrowserSecureTokensResponse {
+	return r.JSON200
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON404() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON409() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON409
+}
+
+// GetJSON413 returns the response for an HTTP 413 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON413() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON413
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON422() *struct {
+	Detail AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+} {
+	return r.JSON422
+}
+
+// GetJSON502 returns the response for an HTTP 502 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON502() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON502
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetJSON503() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13647,6 +14077,48 @@ func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithResponse(ctx c
 	return ParseCreateBrowserSessionBrowsersPostResponse(rsp)
 }
 
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
+//
+// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+//
+// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+//
+// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+//
+// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+func (c *ClientWithResponses) AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse(ctx context.Context, browserId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse, error) {
+	rsp, err := c.AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody(ctx, browserId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse(rsp)
+}
+
+// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithResponse Add Secure Tokens
+//
+// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
+//
+// Add secure tokens to a standalone browser while it runs, many times. The answer has all secure tokens of the browser, old and new.
+//
+// The first secret of a running browser ends its open connections one time. Send one call at a time for each browser.
+//
+// See [Add secrets to a browser while it runs](/cloud/guides/secure-tokens-reference#add-secrets-to-a-browser-while-it-runs).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /browsers/{browser_id}/secure-tokens (the `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost` operationId).
+func (c *ClientWithResponses) AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithResponse(ctx context.Context, browserId openapi_types.UUID, body AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse, error) {
+	rsp, err := c.AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost(ctx, browserId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse(rsp)
+}
+
 // GetBrowserSessionBrowsersSessionIdGetWithResponse Get Browser Session
 //
 // Get detailed browser session information including status and URLs.
@@ -15096,6 +15568,98 @@ func ParseCreateBrowserSessionBrowsersPostResponse(rsp *http.Response) (*CreateB
 
 	case rsp.StatusCode == 503:
 		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse parses an HTTP response from a AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithResponse call
+func ParseAddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse(rsp *http.Response) (*AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BrowserSecureTokensResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest struct {
+			Detail AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	case rsp.StatusCode == 404:
+		// Content-type (text/plain) unsupported
 
 	}
 
