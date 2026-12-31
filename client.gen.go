@@ -1324,6 +1324,21 @@ func (e RunSummaryStatus) Valid() bool {
 	}
 }
 
+// Defines values for SecureFileBindingCategory.
+const (
+	SecureFileBindingCategoryFile SecureFileBindingCategory = "file"
+)
+
+// Valid indicates whether the value is a known member of the SecureFileBindingCategory enum.
+func (e SecureFileBindingCategory) Valid() bool {
+	switch e {
+	case SecureFileBindingCategoryFile:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SecureLinkSourceType.
 const (
 	SecureLinkSourceTypeSecureLink SecureLinkSourceType = "secureLink"
@@ -1378,6 +1393,7 @@ func (e SecureTokenCreateResponseStatus) Valid() bool {
 // Defines values for SecureTokenFieldCategory.
 const (
 	SecureTokenFieldCategoryEmail    SecureTokenFieldCategory = "email"
+	SecureTokenFieldCategoryFile     SecureTokenFieldCategory = "file"
 	SecureTokenFieldCategoryToken    SecureTokenFieldCategory = "token"
 	SecureTokenFieldCategoryUsername SecureTokenFieldCategory = "username"
 )
@@ -1386,6 +1402,8 @@ const (
 func (e SecureTokenFieldCategory) Valid() bool {
 	switch e {
 	case SecureTokenFieldCategoryEmail:
+		return true
+	case SecureTokenFieldCategoryFile:
 		return true
 	case SecureTokenFieldCategoryToken:
 		return true
@@ -1480,6 +1498,21 @@ func (e StripeLinkStatusResponseMode) Valid() bool {
 	case StripeLinkStatusResponseModeLive:
 		return true
 	case StripeLinkStatusResponseModeTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UploadSourceType.
+const (
+	UploadSourceTypeUpload UploadSourceType = "upload"
+)
+
+// Valid indicates whether the value is a known member of the UploadSourceType enum.
+func (e UploadSourceType) Valid() bool {
+	switch e {
+	case UploadSourceTypeUpload:
 		return true
 	default:
 		return false
@@ -1601,7 +1634,7 @@ type BrowserProxyViewMode string
 
 // BrowserSecureTokensRequest defines model for BrowserSecureTokensRequest.
 type BrowserSecureTokensRequest struct {
-	// SecureTokens The secrets to add: inline values, and submitted secure links without `browserId`. Each item has the same form as in the create of a browser. The browser has at most 20 secrets, old and new.
+	// SecureTokens The secrets to add: inline values, submitted secure links without `browserId`, and uploaded files. Each item, except a file, has the same form as in the create of a browser. The browser has at most 20 secrets, old and new.
 	SecureTokens []BrowserSecureTokensRequest_SecureTokens_Item `json:"secureTokens"`
 }
 
@@ -1612,7 +1645,7 @@ type BrowserSecureTokensRequest_SecureTokens_Item struct {
 
 // BrowserSecureTokensResponse defines model for BrowserSecureTokensResponse.
 type BrowserSecureTokensResponse struct {
-	// SecureTokens The secure token of each secret of the browser, old and new.
+	// SecureTokens The secure token of each secret of the browser, old and new. A file has no token, so it is not in this list.
 	SecureTokens []SecureToken `json:"secureTokens"`
 }
 
@@ -1654,10 +1687,6 @@ type BrowserSessionItemView struct {
 
 	// RecordingUrl Presigned URL to download the session recording. Only populated on `GET /browsers/{session_id}`; always `null` in list responses.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
-
-	// Secrets Deprecated: use `secureTokens`, which has the same content.
-	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	Secrets *[]SecureToken `json:"secrets,omitempty"`
 
 	// SecureTokens **Public beta.** The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	SecureTokens *[]SecureToken `json:"secureTokens,omitempty"`
@@ -1751,10 +1780,6 @@ type BrowserSessionView struct {
 	// RecordingUrl Presigned URL to download the session recording, if recording was enabled. Only populated on GET /browsers/{session_id}: the upload starts when the browser stops, so it is never ready in the stop response.
 	RecordingUrl *string `json:"recordingUrl,omitempty"`
 
-	// Secrets Deprecated: use `secureTokens`, which has the same content.
-	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	Secrets *[]SecureToken `json:"secrets,omitempty"`
-
 	// SecureTokens **Public beta.** The secure token of each secret. Only the answers of `POST /browsers` and `GET /browsers/{session_id}` have it, while the browser runs and holds secrets, and only for the API key that owns the browser. No route returns a value.
 	SecureTokens *[]SecureToken `json:"secureTokens,omitempty"`
 
@@ -1814,11 +1839,7 @@ type CreateBrowserSessionRequest struct {
 	ProfileId        *openapi_types.UUID `json:"profileId,omitempty"`
 	ProxyCountryCode *ProxyCountryCode   `json:"proxyCountryCode,omitempty"`
 
-	// SecretBindings **Public beta.** Deprecated: use `secureTokens`, which takes the same items. See [Secure Tokens](/cloud/guides/secure-tokens).
-	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	SecretBindings *[]SecureTokenBinding `json:"secretBindings,omitempty"`
-
-	// SecureTokens **Public beta.** Secrets that the browser gets as secure tokens: inline values, and submitted secure links without `browserId`. A secure link works one time. The browser has at most 20 secrets, with the fields of its secure links. The answer gives the token of each inline value and each field in `secureTokens`. A Zero Data Retention project can use only inline values. A plain ID string of a secure link also works, but it is deprecated. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Public beta.** Secrets that the browser gets as secure tokens: inline values, and submitted secure links without `browserId`. A secure link works one time. The browser has at most 20 secrets, with the fields of its secure links. The answer gives the token of each inline value and each field in `secureTokens`. A Zero Data Retention project can use only inline values. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]CreateBrowserSessionRequest_SecureTokens_Item `json:"secureTokens,omitempty"`
 
 	// SolveCaptchas Whether the browser detects and solves CAPTCHAs on its own. Set to false to handle CAPTCHAs yourself. Defaults to true.
@@ -2288,7 +2309,7 @@ type RunCreateRequest struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	SecretBindings *[]SecretBinding `json:"secretBindings,omitempty"`
 
-	// SecureTokens **Public beta.** Secrets that the run gets as secure tokens: inline values, and submitted secure links without `browserId`. A secure link works one time. The run has at most 20 secrets, with the fields of its secure links. Not available with `externalBrowser`. A Zero Data Retention project can use only inline values, and only when it kept **Secrets**. A plain ID string of a secure link also works, but it is deprecated. See [Secure Tokens](/cloud/guides/secure-tokens).
+	// SecureTokens **Public beta.** Secrets that the run gets as secure tokens: inline values, and submitted secure links without `browserId`. A secure link works one time. The run has at most 20 secrets, with the fields of its secure links. Not available with `externalBrowser`. A Zero Data Retention project can use only inline values, and only when it kept **Secrets**. See [Secure Tokens](/cloud/guides/secure-tokens).
 	SecureTokens *[]RunCreateRequest_SecureTokens_Item `json:"secureTokens,omitempty"`
 
 	// SessionId Continue this session; omit to start a new session.
@@ -2404,7 +2425,7 @@ type RunListResponse struct {
 
 // RunSecureTokensRequest defines model for RunSecureTokensRequest.
 type RunSecureTokensRequest struct {
-	// SecureTokens The secrets to add: inline values, and submitted secure links without `browserId`. Each item has the same form as in the create of a run. The run has at most 20 secrets, old and new.
+	// SecureTokens The secrets to add: inline values, submitted secure links without `browserId`, and uploaded files. Each item, except a file, has the same form as in the create of a run. The run has at most 20 secrets, old and new.
 	SecureTokens []RunSecureTokensRequest_SecureTokens_Item `json:"secureTokens"`
 }
 
@@ -2415,7 +2436,7 @@ type RunSecureTokensRequest_SecureTokens_Item struct {
 
 // RunSecureTokensResponse defines model for RunSecureTokensResponse.
 type RunSecureTokensResponse struct {
-	// SecureTokens The secure token of each secret of the run, old and new.
+	// SecureTokens The secure token of each secret of the run, old and new. A file has no token, so it is not in this list.
 	SecureTokens []SecureToken `json:"secureTokens"`
 }
 
@@ -2487,14 +2508,52 @@ type SecretBinding_Source struct {
 	union json.RawMessage
 }
 
+// SecureFile defines model for SecureFile.
+type SecureFile struct {
+	// ExpiresAt Add the file with a secure token before this time. A file that nobody added does not work after it.
+	ExpiresAt time.Time          `json:"expiresAt"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// Size Size of the file in bytes. The dummy has the same size.
+	Size int `json:"size"`
+}
+
+// SecureFileBinding **Public beta.** One uploaded file that the browser or the run holds as a dummy file. A binding needs `allowedDomains` or `swapRules`. See [Secure files](/cloud/guides/secure-files).
+type SecureFileBinding struct {
+	// Alias Name of the file: 1 to 64 lower-case letters, digits, hyphens, or underscores. It starts with a letter or a digit.
+	Alias string `json:"alias"`
+
+	// AllowedDomains Hostnames that can get the file. Each one gives a rule for the host and a rule for its subdomains, both without a path. The API changes upper case and Unicode to the lower-case punycode form.
+	AllowedDomains *[]string                 `json:"allowedDomains,omitempty"`
+	Category       SecureFileBindingCategory `json:"category"`
+	Source         UploadSource              `json:"source"`
+
+	// SwapRules Where the relay can write the real file. When present, only these rules decide.
+	SwapRules *[]SwapRule `json:"swapRules,omitempty"`
+
+	// Ttl Life of the token in seconds. It starts when the run or the browser gets the secret. Without it, the token lives as long as the run or the browser.
+	Ttl *int `json:"ttl,omitempty"`
+}
+
+// SecureFileBindingCategory defines model for SecureFileBinding.Category.
+type SecureFileBindingCategory string
+
 // SecureLinkBinding The secrets of one secure link. The alias, the category, and the rules of each secret come from the link.
 type SecureLinkBinding struct {
 	Source SecureLinkSource `json:"source"`
 }
 
+// SecureLinkFile A file that a person sent on the secure page. It has a dummy file and no token.
+type SecureLinkFile struct {
+	Alias string `json:"alias"`
+
+	// FileId Get the dummy with `GET /browsers/{browser_id}/secure-files/{file_id}`.
+	FileId openapi_types.UUID `json:"fileId"`
+}
+
 // SecureLinkSource defines model for SecureLinkSource.
 type SecureLinkSource struct {
-	// Id The `id` of a submitted secure link of `POST /secure-tokens` without `browserId`.
+	// Id The `id` of a submitted secure link of `POST /secure-links` without `browserId`.
 	Id   openapi_types.UUID   `json:"id"`
 	Type SecureLinkSourceType `json:"type"`
 }
@@ -2565,7 +2624,7 @@ type SecureTokenField struct {
 	// AllowedDomains Hostnames where the relay swaps. Each one gives a rule for the host and a rule for its subdomains, both without a path. The API changes upper case and Unicode to the lower-case punycode form.
 	AllowedDomains *[]string `json:"allowedDomains,omitempty"`
 
-	// Category The form of the value and of its token: a `token` such as a password or an API key, a `username`, or an `email`.
+	// Category The form of the value and of its token: a `token` such as a password or an API key, a `username`, an `email`, or a `file`. A `file` needs `browserId`, and one link can have 5 `file` fields.
 	Category SecureTokenFieldCategory `json:"category"`
 
 	// Label The text next to the input on the secure page.
@@ -2578,7 +2637,7 @@ type SecureTokenField struct {
 	Ttl *int `json:"ttl,omitempty"`
 }
 
-// SecureTokenFieldCategory The form of the value and of its token: a `token` such as a password or an API key, a `username`, or an `email`.
+// SecureTokenFieldCategory The form of the value and of its token: a `token` such as a password or an API key, a `username`, an `email`, or a `file`. A `file` needs `browserId`, and one link can have 5 `file` fields.
 type SecureTokenFieldCategory string
 
 // SecureTokenView defines model for SecureTokenView.
@@ -2586,15 +2645,16 @@ type SecureTokenView struct {
 	ExpiresAt time.Time          `json:"expiresAt"`
 	Id        openapi_types.UUID `json:"id"`
 
-	// Secrets Deprecated: use `secureTokens`, which has the same content.
-	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
-	Secrets *[]SecureToken `json:"secrets,omitempty"`
-
-	// SecureTokens The secure token of each field. Present for `submitted` and `used`, for an API key that can also use the secure link.
-	SecureTokens *[]SecureToken `json:"secureTokens,omitempty"`
+	// SecureTokens The secure token of each field, or the file ID of a `file` field. Present for `submitted` and `used`, for an API key that can also use the secure link.
+	SecureTokens *[]SecureTokenView_SecureTokens_Item `json:"secureTokens,omitempty"`
 
 	// Status `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link reached `expiresAt` before a submit, or before a run or a browser used the values. A submit does not extend this time. Browser Use deletes the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
 	Status SecureTokenViewStatus `json:"status"`
+}
+
+// SecureTokenView_SecureTokens_Item defines model for SecureTokenView.secureTokens.Item.
+type SecureTokenView_SecureTokens_Item struct {
+	union json.RawMessage
 }
 
 // SecureTokenViewStatus `pending`: no submit yet. `submitted`: the values are in. `used`: a run or a browser has the secrets. `expired`: the link reached `expiresAt` before a submit, or before a run or a browser used the values. A submit does not extend this time. Browser Use deletes the values. `failed`: Browser Use could not link the values to the browser of `browserId`.
@@ -2774,6 +2834,16 @@ type UpdateBrowserSessionRequest struct {
 	Action BrowserSessionUpdateAction `json:"action"`
 }
 
+// UploadSource defines model for UploadSource.
+type UploadSource struct {
+	// Id The `id` of the upload answer. A file works one time, for 10 minutes, and only for the browser or the run of its upload.
+	Id   openapi_types.UUID `json:"id"`
+	Type UploadSourceType   `json:"type"`
+}
+
+// UploadSourceType defines model for UploadSource.Type.
+type UploadSourceType string
+
 // ValidationError defines model for ValidationError.
 type ValidationError struct {
 	Loc  []ValidationError_Loc_Item `json:"loc"`
@@ -2904,6 +2974,12 @@ type CreateBrowserSessionBrowsersPostParams struct {
 	IdempotencyKey *string `json:"Idempotency-Key,omitempty"`
 }
 
+// UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams defines parameters for UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost.
+type UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams struct {
+	// Name A name with the ending of the file, such as `file.docx`. The ending selects the form of the dummy for an Office file. Do not send the real name, because access logs keep the URL.
+	Name string `form:"name" json:"name"`
+}
+
 // AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 defines parameters for AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost.
 type AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost422JSONResponseBodyDetail0 = string
 
@@ -2983,6 +3059,12 @@ type GetRunEventsRunsRunIdEventsGetParams struct {
 	IncludeOutput *bool `form:"include_output,omitempty" json:"include_output,omitempty"`
 }
 
+// UploadRunSecureFileRunsRunIdSecureFilesPostParams defines parameters for UploadRunSecureFileRunsRunIdSecureFilesPost.
+type UploadRunSecureFileRunsRunIdSecureFilesPostParams struct {
+	// Name A name with the ending of the file, such as `file.docx`. The ending selects the form of the dummy for an Office file. Do not send the real name, because access logs keep the URL.
+	Name string `form:"name" json:"name"`
+}
+
 // AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0 defines parameters for AddRunSecureTokensRunsRunIdSecureTokensPost.
 type AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBodyDetail0 = string
 
@@ -2994,14 +3076,14 @@ type AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBody_Detail struc
 	union json.RawMessage
 }
 
-// CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 defines parameters for CreateSecureTokenSecureTokensPost.
-type CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 = string
+// CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0 defines parameters for CreateSecureLinkSecureLinksPost.
+type CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0 = string
 
-// CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 defines parameters for CreateSecureTokenSecureTokensPost.
-type CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 = []ValidationError
+// CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1 defines parameters for CreateSecureLinkSecureLinksPost.
+type CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1 = []ValidationError
 
-// CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail defines parameters for CreateSecureTokenSecureTokensPost.
-type CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail struct {
+// CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail defines parameters for CreateSecureLinkSecureLinksPost.
+type CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail struct {
 	union json.RawMessage
 }
 
@@ -3082,8 +3164,8 @@ type CreateRunRunsPostJSONRequestBody = RunCreateRequest
 // AddRunSecureTokensRunsRunIdSecureTokensPostJSONRequestBody defines body for AddRunSecureTokensRunsRunIdSecureTokensPost for application/json ContentType.
 type AddRunSecureTokensRunsRunIdSecureTokensPostJSONRequestBody = RunSecureTokensRequest
 
-// CreateSecureTokenSecureTokensPostJSONRequestBody defines body for CreateSecureTokenSecureTokensPost for application/json ContentType.
-type CreateSecureTokenSecureTokensPostJSONRequestBody = SecureTokenCreateRequest
+// CreateSecureLinkSecureLinksPostJSONRequestBody defines body for CreateSecureLinkSecureLinksPost for application/json ContentType.
+type CreateSecureLinkSecureLinksPostJSONRequestBody = SecureTokenCreateRequest
 
 // UpdateSessionSessionsSessionIdPatchJSONRequestBody defines body for UpdateSessionSessionsSessionIdPatch for application/json ContentType.
 type UpdateSessionSessionsSessionIdPatchJSONRequestBody = SessionUpdateRequest
@@ -3213,6 +3295,32 @@ func (t *BrowserSecureTokensRequest_SecureTokens_Item) FromSecureLinkBinding(v S
 
 // MergeSecureLinkBinding performs a merge with any union data inside the BrowserSecureTokensRequest_SecureTokens_Item, using the provided SecureLinkBinding
 func (t *BrowserSecureTokensRequest_SecureTokens_Item) MergeSecureLinkBinding(v SecureLinkBinding) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecureFileBinding returns the union data inside the BrowserSecureTokensRequest_SecureTokens_Item as a SecureFileBinding
+func (t BrowserSecureTokensRequest_SecureTokens_Item) AsSecureFileBinding() (SecureFileBinding, error) {
+	var body SecureFileBinding
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureFileBinding overwrites any union data inside the BrowserSecureTokensRequest_SecureTokens_Item as the provided SecureFileBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) FromSecureFileBinding(v SecureFileBinding) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureFileBinding performs a merge with any union data inside the BrowserSecureTokensRequest_SecureTokens_Item, using the provided SecureFileBinding
+func (t *BrowserSecureTokensRequest_SecureTokens_Item) MergeSecureFileBinding(v SecureFileBinding) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -3671,6 +3779,32 @@ func (t *RunSecureTokensRequest_SecureTokens_Item) MergeSecureLinkBinding(v Secu
 	return err
 }
 
+// AsSecureFileBinding returns the union data inside the RunSecureTokensRequest_SecureTokens_Item as a SecureFileBinding
+func (t RunSecureTokensRequest_SecureTokens_Item) AsSecureFileBinding() (SecureFileBinding, error) {
+	var body SecureFileBinding
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureFileBinding overwrites any union data inside the RunSecureTokensRequest_SecureTokens_Item as the provided SecureFileBinding
+func (t *RunSecureTokensRequest_SecureTokens_Item) FromSecureFileBinding(v SecureFileBinding) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureFileBinding performs a merge with any union data inside the RunSecureTokensRequest_SecureTokens_Item, using the provided SecureFileBinding
+func (t *RunSecureTokensRequest_SecureTokens_Item) MergeSecureFileBinding(v SecureFileBinding) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t RunSecureTokensRequest_SecureTokens_Item) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -3778,6 +3912,68 @@ func (t SecretBinding_Source) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SecretBinding_Source) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSecureToken returns the union data inside the SecureTokenView_SecureTokens_Item as a SecureToken
+func (t SecureTokenView_SecureTokens_Item) AsSecureToken() (SecureToken, error) {
+	var body SecureToken
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureToken overwrites any union data inside the SecureTokenView_SecureTokens_Item as the provided SecureToken
+func (t *SecureTokenView_SecureTokens_Item) FromSecureToken(v SecureToken) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureToken performs a merge with any union data inside the SecureTokenView_SecureTokens_Item, using the provided SecureToken
+func (t *SecureTokenView_SecureTokens_Item) MergeSecureToken(v SecureToken) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecureLinkFile returns the union data inside the SecureTokenView_SecureTokens_Item as a SecureLinkFile
+func (t SecureTokenView_SecureTokens_Item) AsSecureLinkFile() (SecureLinkFile, error) {
+	var body SecureLinkFile
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecureLinkFile overwrites any union data inside the SecureTokenView_SecureTokens_Item as the provided SecureLinkFile
+func (t *SecureTokenView_SecureTokens_Item) FromSecureLinkFile(v SecureLinkFile) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecureLinkFile performs a merge with any union data inside the SecureTokenView_SecureTokens_Item, using the provided SecureLinkFile
+func (t *SecureTokenView_SecureTokens_Item) MergeSecureLinkFile(v SecureLinkFile) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SecureTokenView_SecureTokens_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *SecureTokenView_SecureTokens_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -4030,22 +4226,22 @@ func (t *AddRunSecureTokensRunsRunIdSecureTokensPost422JSONResponseBody_Detail) 
 	return err
 }
 
-// AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 returns the union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as a CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
-func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0() (CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0, error) {
-	var body CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
+// AsCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0 returns the union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail as a CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0
+func (t CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) AsCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0() (CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0, error) {
+	var body CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 overwrites any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
-func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0) error {
+// FromCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0 overwrites any union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail as the provided CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0
+func (t *CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) FromCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0(v CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0 performs a merge with any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail, using the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0
-func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail0) error {
+// MergeCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0 performs a merge with any union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail, using the provided CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0
+func (t *CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) MergeCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0(v CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail0) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -4056,22 +4252,22 @@ func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreat
 	return err
 }
 
-// AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 returns the union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as a CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
-func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) AsCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1() (CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1, error) {
-	var body CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
+// AsCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1 returns the union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail as a CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1
+func (t CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) AsCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1() (CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1, error) {
+	var body CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 overwrites any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail as the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
-func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) FromCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1) error {
+// FromCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1 overwrites any union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail as the provided CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1
+func (t *CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) FromCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1(v CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1 performs a merge with any union data inside the CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail, using the provided CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1
-func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1(v CreateSecureTokenSecureTokensPost422JSONResponseBodyDetail1) error {
+// MergeCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1 performs a merge with any union data inside the CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail, using the provided CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1
+func (t *CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) MergeCreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1(v CreateSecureLinkSecureLinksPost422JSONResponseBodyDetail1) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -4082,12 +4278,12 @@ func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MergeCreat
 	return err
 }
 
-func (t CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) MarshalJSON() ([]byte, error) {
+func (t CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail) UnmarshalJSON(b []byte) error {
+func (t *CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -4210,6 +4406,30 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 	CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody Upload Secure File
+	//
+	// **Public beta.**
+	//
+	// Upload one private file for a running standalone browser. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One browser can have 100 MB of files.
+	//
+	// Then add the file with `POST /browsers/{browser_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-files (the `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost` operationId).
+	UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody(ctx context.Context, browserId openapi_types.UUID, params *UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet Get Dummy File
+	//
+	// **Public beta.** Get the dummy of a file of a running standalone browser. The dummy has the size of the real file and none of its content. Give it to the page in place of the real file, and do not change it.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Corresponds with GET /browsers/{browser_id}/secure-files/{file_id} (the `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet` operationId).
+	GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet(ctx context.Context, browserId openapi_types.UUID, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody Add Secure Tokens
 	//
@@ -4594,6 +4814,21 @@ type ClientInterface interface {
 	// Corresponds with GET /runs/{run_id}/events (the `GetRunEventsRunsRunIdEventsGet` operationId).
 	GetRunEventsRunsRunIdEventsGet(ctx context.Context, runId openapi_types.UUID, params *GetRunEventsRunsRunIdEventsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// UploadRunSecureFileRunsRunIdSecureFilesPostWithBody Upload Secure File
+	//
+	// **Public beta.** A Zero Data Retention project needs kept **Secrets** for a file in a run.
+	//
+	// Upload one private file for a running agent run. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One run can have 100 MB of files.
+	//
+	// Then add the file with `POST /runs/{run_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /runs/{run_id}/secure-files (the `UploadRunSecureFileRunsRunIdSecureFilesPost` operationId).
+	UploadRunSecureFileRunsRunIdSecureFilesPostWithBody(ctx context.Context, runId openapi_types.UUID, params *UploadRunSecureFileRunsRunIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AddRunSecureTokensRunsRunIdSecureTokensPostWithBody Add Secure Tokens
 	//
 	// **Public beta.** A Zero Data Retention project can use only inline values, and only when it kept **Secrets**.
@@ -4634,11 +4869,11 @@ type ClientInterface interface {
 	// Corresponds with GET /runs/{run_id}/status (the `GetRunStatusRunsRunIdStatusGet` operationId).
 	GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateSecureTokenSecureTokensPostWithBody Create Secure Link
+	// CreateSecureLinkSecureLinksPostWithBody Create Secure Link
 	//
 	// **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 	//
-	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 	//
 	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 	//
@@ -4646,14 +4881,14 @@ type ClientInterface interface {
 	//
 	// Takes any type of body and a specified content type.
 	//
-	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-	CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+	CreateSecureLinkSecureLinksPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// CreateSecureTokenSecureTokensPost Create Secure Link
+	// CreateSecureLinkSecureLinksPost Create Secure Link
 	//
 	// **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 	//
-	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 	//
 	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 	//
@@ -4661,10 +4896,10 @@ type ClientInterface interface {
 	//
 	// Takes a body of the `application/json` content type.
 	//
-	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-	CreateSecureTokenSecureTokensPost(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+	CreateSecureLinkSecureLinksPost(ctx context.Context, body CreateSecureLinkSecureLinksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
+	// GetSecureLinkSecureLinksSecureLinkIdGet Get Secure Tokens
 	//
 	// **Public beta.**
 	//
@@ -4672,8 +4907,8 @@ type ClientInterface interface {
 	//
 	// See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
 	//
-	// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
-	GetSecureTokenSecureTokensSecureTokenIdGet(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Corresponds with GET /secure-links/{secure_link_id} (the `GetSecureLinkSecureLinksSecureLinkIdGet` operationId).
+	GetSecureLinkSecureLinksSecureLinkIdGet(ctx context.Context, secureLinkId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListSessionsSessionsGet List Sessions
 	//
@@ -5108,6 +5343,50 @@ func (c *Client) CreateBrowserSessionBrowsersPostWithBody(ctx context.Context, p
 // Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 func (c *Client) CreateBrowserSessionBrowsersPost(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateBrowserSessionBrowsersPostRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody Upload Secure File
+//
+// **Public beta.**
+//
+// Upload one private file for a running standalone browser. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One browser can have 100 MB of files.
+//
+// Then add the file with `POST /browsers/{browser_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /browsers/{browser_id}/secure-files (the `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost` operationId).
+func (c *Client) UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody(ctx context.Context, browserId openapi_types.UUID, params *UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostRequestWithBody(c.Server, browserId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet Get Dummy File
+//
+// **Public beta.** Get the dummy of a file of a running standalone browser. The dummy has the size of the real file and none of its content. Give it to the page in place of the real file, and do not change it.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Corresponds with GET /browsers/{browser_id}/secure-files/{file_id} (the `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet` operationId).
+func (c *Client) GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet(ctx context.Context, browserId openapi_types.UUID, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetRequest(c.Server, browserId, fileId)
 	if err != nil {
 		return nil, err
 	}
@@ -5901,6 +6180,31 @@ func (c *Client) GetRunEventsRunsRunIdEventsGet(ctx context.Context, runId opena
 	return c.Client.Do(req)
 }
 
+// UploadRunSecureFileRunsRunIdSecureFilesPostWithBody Upload Secure File
+//
+// **Public beta.** A Zero Data Retention project needs kept **Secrets** for a file in a run.
+//
+// Upload one private file for a running agent run. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One run can have 100 MB of files.
+//
+// Then add the file with `POST /runs/{run_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /runs/{run_id}/secure-files (the `UploadRunSecureFileRunsRunIdSecureFilesPost` operationId).
+func (c *Client) UploadRunSecureFileRunsRunIdSecureFilesPostWithBody(ctx context.Context, runId openapi_types.UUID, params *UploadRunSecureFileRunsRunIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUploadRunSecureFileRunsRunIdSecureFilesPostRequestWithBody(c.Server, runId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // AddRunSecureTokensRunsRunIdSecureTokensPostWithBody Add Secure Tokens
 //
 // **Public beta.** A Zero Data Retention project can use only inline values, and only when it kept **Secrets**.
@@ -5971,11 +6275,11 @@ func (c *Client) GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId opena
 	return c.Client.Do(req)
 }
 
-// CreateSecureTokenSecureTokensPostWithBody Create Secure Link
+// CreateSecureLinkSecureLinksPostWithBody Create Secure Link
 //
 // **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 //
-// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 //
 // Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 //
@@ -5983,9 +6287,9 @@ func (c *Client) GetRunStatusRunsRunIdStatusGet(ctx context.Context, runId opena
 //
 // Takes any type of body and a specified content type.
 //
-// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-func (c *Client) CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateSecureTokenSecureTokensPostRequestWithBody(c.Server, contentType, body)
+// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+func (c *Client) CreateSecureLinkSecureLinksPostWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSecureLinkSecureLinksPostRequestWithBody(c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -5996,11 +6300,11 @@ func (c *Client) CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, 
 	return c.Client.Do(req)
 }
 
-// CreateSecureTokenSecureTokensPost Create Secure Link
+// CreateSecureLinkSecureLinksPost Create Secure Link
 //
 // **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 //
-// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 //
 // Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 //
@@ -6008,9 +6312,9 @@ func (c *Client) CreateSecureTokenSecureTokensPostWithBody(ctx context.Context, 
 //
 // Takes a body of the `application/json` content type.
 //
-// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-func (c *Client) CreateSecureTokenSecureTokensPost(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewCreateSecureTokenSecureTokensPostRequest(c.Server, body)
+// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+func (c *Client) CreateSecureLinkSecureLinksPost(ctx context.Context, body CreateSecureLinkSecureLinksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateSecureLinkSecureLinksPostRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6021,7 +6325,7 @@ func (c *Client) CreateSecureTokenSecureTokensPost(ctx context.Context, body Cre
 	return c.Client.Do(req)
 }
 
-// GetSecureTokenSecureTokensSecureTokenIdGet Get Secure Tokens
+// GetSecureLinkSecureLinksSecureLinkIdGet Get Secure Tokens
 //
 // **Public beta.**
 //
@@ -6029,9 +6333,9 @@ func (c *Client) CreateSecureTokenSecureTokensPost(ctx context.Context, body Cre
 //
 // See [Secure Tokens](/cloud/guides/secure-tokens) and the [Secure Tokens reference](/cloud/guides/secure-tokens-reference).
 //
-// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
-func (c *Client) GetSecureTokenSecureTokensSecureTokenIdGet(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetSecureTokenSecureTokensSecureTokenIdGetRequest(c.Server, secureTokenId)
+// Corresponds with GET /secure-links/{secure_link_id} (the `GetSecureLinkSecureLinksSecureLinkIdGet` operationId).
+func (c *Client) GetSecureLinkSecureLinksSecureLinkIdGet(ctx context.Context, secureLinkId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSecureLinkSecureLinksSecureLinkIdGetRequest(c.Server, secureLinkId)
 	if err != nil {
 		return nil, err
 	}
@@ -6901,6 +7205,106 @@ func NewCreateBrowserSessionBrowsersPostRequestWithBody(server string, params *C
 			req.Header.Set("Idempotency-Key", headerParam0)
 		}
 
+	}
+
+	return req, nil
+}
+
+// NewUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostRequestWithBody constructs an http.Request for the UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost method, with any body, and a specified content type
+func NewUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostRequestWithBody(server string, browserId openapi_types.UUID, params *UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "browser_id", browserId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/browsers/%s/secure-files", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetRequest constructs an http.Request for the GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet method
+func NewGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetRequest(server string, browserId openapi_types.UUID, fileId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "browser_id", browserId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "file_id", fileId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/browsers/%s/secure-files/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
 	}
 
 	return req, nil
@@ -8399,6 +8803,65 @@ func NewGetRunEventsRunsRunIdEventsGetRequest(server string, runId openapi_types
 	return req, nil
 }
 
+// NewUploadRunSecureFileRunsRunIdSecureFilesPostRequestWithBody constructs an http.Request for the UploadRunSecureFileRunsRunIdSecureFilesPost method, with any body, and a specified content type
+func NewUploadRunSecureFileRunsRunIdSecureFilesPostRequestWithBody(server string, runId openapi_types.UUID, params *UploadRunSecureFileRunsRunIdSecureFilesPostParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "run_id", runId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/runs/%s/secure-files", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "name", params.Name, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewAddRunSecureTokensRunsRunIdSecureTokensPostRequest calls the generic AddRunSecureTokensRunsRunIdSecureTokensPost builder with application/json body
 func NewAddRunSecureTokensRunsRunIdSecureTokensPostRequest(server string, runId openapi_types.UUID, body AddRunSecureTokensRunsRunIdSecureTokensPostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -8480,19 +8943,19 @@ func NewGetRunStatusRunsRunIdStatusGetRequest(server string, runId openapi_types
 	return req, nil
 }
 
-// NewCreateSecureTokenSecureTokensPostRequest calls the generic CreateSecureTokenSecureTokensPost builder with application/json body
-func NewCreateSecureTokenSecureTokensPostRequest(server string, body CreateSecureTokenSecureTokensPostJSONRequestBody) (*http.Request, error) {
+// NewCreateSecureLinkSecureLinksPostRequest calls the generic CreateSecureLinkSecureLinksPost builder with application/json body
+func NewCreateSecureLinkSecureLinksPostRequest(server string, body CreateSecureLinkSecureLinksPostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewCreateSecureTokenSecureTokensPostRequestWithBody(server, "application/json", bodyReader)
+	return NewCreateSecureLinkSecureLinksPostRequestWithBody(server, "application/json", bodyReader)
 }
 
-// NewCreateSecureTokenSecureTokensPostRequestWithBody constructs an http.Request for the CreateSecureTokenSecureTokensPost method, with any body, and a specified content type
-func NewCreateSecureTokenSecureTokensPostRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+// NewCreateSecureLinkSecureLinksPostRequestWithBody constructs an http.Request for the CreateSecureLinkSecureLinksPost method, with any body, and a specified content type
+func NewCreateSecureLinkSecureLinksPostRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -8500,7 +8963,7 @@ func NewCreateSecureTokenSecureTokensPostRequestWithBody(server string, contentT
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/secure-tokens")
+	operationPath := fmt.Sprintf("/secure-links")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -8520,13 +8983,13 @@ func NewCreateSecureTokenSecureTokensPostRequestWithBody(server string, contentT
 	return req, nil
 }
 
-// NewGetSecureTokenSecureTokensSecureTokenIdGetRequest constructs an http.Request for the GetSecureTokenSecureTokensSecureTokenIdGet method
-func NewGetSecureTokenSecureTokensSecureTokenIdGetRequest(server string, secureTokenId openapi_types.UUID) (*http.Request, error) {
+// NewGetSecureLinkSecureLinksSecureLinkIdGetRequest constructs an http.Request for the GetSecureLinkSecureLinksSecureLinkIdGet method
+func NewGetSecureLinkSecureLinksSecureLinkIdGetRequest(server string, secureLinkId openapi_types.UUID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
 
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "secure_token_id", secureTokenId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "secure_link_id", secureLinkId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
 	if err != nil {
 		return nil, err
 	}
@@ -8536,7 +8999,7 @@ func NewGetSecureTokenSecureTokensSecureTokenIdGetRequest(server string, secureT
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/secure-tokens/%s", pathParam0)
+	operationPath := fmt.Sprintf("/secure-links/%s", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -9810,6 +10273,32 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /browsers (the `CreateBrowserSessionBrowsersPost` operationId).
 	CreateBrowserSessionBrowsersPostWithResponse(ctx context.Context, params *CreateBrowserSessionBrowsersPostParams, body CreateBrowserSessionBrowsersPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateBrowserSessionBrowsersPostResponse, error)
 
+	// UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBodyWithResponse Upload Secure File
+	//
+	// **Public beta.**
+	//
+	// Upload one private file for a running standalone browser. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One browser can have 100 MB of files.
+	//
+	// Then add the file with `POST /browsers/{browser_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /browsers/{browser_id}/secure-files (the `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost` operationId).
+	UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBodyWithResponse(ctx context.Context, browserId openapi_types.UUID, params *UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse, error)
+
+	// GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetWithResponse Get Dummy File
+	//
+	// **Public beta.** Get the dummy of a file of a running standalone browser. The dummy has the size of the real file and none of its content. Give it to the page in place of the real file, and do not change it.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /browsers/{browser_id}/secure-files/{file_id} (the `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet` operationId).
+	GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetWithResponse(ctx context.Context, browserId openapi_types.UUID, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse, error)
+
 	// AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
 	//
 	// **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
@@ -10239,6 +10728,21 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /runs/{run_id}/events (the `GetRunEventsRunsRunIdEventsGet` operationId).
 	GetRunEventsRunsRunIdEventsGetWithResponse(ctx context.Context, runId openapi_types.UUID, params *GetRunEventsRunsRunIdEventsGetParams, reqEditors ...RequestEditorFn) (*GetRunEventsRunsRunIdEventsGetResponse, error)
 
+	// UploadRunSecureFileRunsRunIdSecureFilesPostWithBodyWithResponse Upload Secure File
+	//
+	// **Public beta.** A Zero Data Retention project needs kept **Secrets** for a file in a run.
+	//
+	// Upload one private file for a running agent run. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One run can have 100 MB of files.
+	//
+	// Then add the file with `POST /runs/{run_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+	//
+	// See [Secure files](/cloud/guides/secure-files).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /runs/{run_id}/secure-files (the `UploadRunSecureFileRunsRunIdSecureFilesPost` operationId).
+	UploadRunSecureFileRunsRunIdSecureFilesPostWithBodyWithResponse(ctx context.Context, runId openapi_types.UUID, params *UploadRunSecureFileRunsRunIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadRunSecureFileRunsRunIdSecureFilesPostResponse, error)
+
 	// AddRunSecureTokensRunsRunIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
 	//
 	// **Public beta.** A Zero Data Retention project can use only inline values, and only when it kept **Secrets**.
@@ -10281,11 +10785,11 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /runs/{run_id}/status (the `GetRunStatusRunsRunIdStatusGet` operationId).
 	GetRunStatusRunsRunIdStatusGetWithResponse(ctx context.Context, runId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetRunStatusRunsRunIdStatusGetResponse, error)
 
-	// CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
+	// CreateSecureLinkSecureLinksPostWithBodyWithResponse Create Secure Link
 	//
 	// **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 	//
-	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 	//
 	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 	//
@@ -10293,14 +10797,14 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-	CreateSecureTokenSecureTokensPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error)
+	// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+	CreateSecureLinkSecureLinksPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureLinkSecureLinksPostResponse, error)
 
-	// CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
+	// CreateSecureLinkSecureLinksPostWithResponse Create Secure Link
 	//
 	// **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 	//
-	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+	// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 	//
 	// Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 	//
@@ -10308,10 +10812,10 @@ type ClientWithResponsesInterface interface {
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-	CreateSecureTokenSecureTokensPostWithResponse(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error)
+	// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+	CreateSecureLinkSecureLinksPostWithResponse(ctx context.Context, body CreateSecureLinkSecureLinksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureLinkSecureLinksPostResponse, error)
 
-	// GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
+	// GetSecureLinkSecureLinksSecureLinkIdGetWithResponse Get Secure Tokens
 	//
 	// **Public beta.**
 	//
@@ -10321,8 +10825,8 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
-	GetSecureTokenSecureTokensSecureTokenIdGetWithResponse(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error)
+	// Corresponds with GET /secure-links/{secure_link_id} (the `GetSecureLinkSecureLinksSecureLinkIdGet` operationId).
+	GetSecureLinkSecureLinksSecureLinkIdGetWithResponse(ctx context.Context, secureLinkId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureLinkSecureLinksSecureLinkIdGetResponse, error)
 
 	// ListSessionsSessionsGetWithResponse List Sessions
 	//
@@ -10846,6 +11350,191 @@ func (r CreateBrowserSessionBrowsersPostResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CreateBrowserSessionBrowsersPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *SecureFile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON411 the response for an HTTP 411 `application/json` response
+	JSON411 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *struct {
+		Detail string `json:"detail"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON201() *SecureFile {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON400() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON404() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON409() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON409
+}
+
+// GetJSON411 returns the response for an HTTP 411 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON411() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON411
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON422() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON429() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetJSON503() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *struct {
+		Detail string `json:"detail"`
+	}
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) GetJSON404() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12472,6 +13161,135 @@ func (r GetRunEventsRunsRunIdEventsGetResponse) ContentType() string {
 	return ""
 }
 
+type UploadRunSecureFileRunsRunIdSecureFilesPostResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *SecureFile
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON411 the response for an HTTP 411 `application/json` response
+	JSON411 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *struct {
+		Detail string `json:"detail"`
+	}
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *struct {
+		Detail string `json:"detail"`
+	}
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON201() *SecureFile {
+	return r.JSON201
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON400() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON403() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON404() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON409() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON409
+}
+
+// GetJSON411 returns the response for an HTTP 411 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON411() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON411
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON422() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON429() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetJSON503() *struct {
+	Detail string `json:"detail"`
+} {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UploadRunSecureFileRunsRunIdSecureFilesPostResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type AddRunSecureTokensRunsRunIdSecureTokensPostResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -12638,7 +13456,7 @@ func (r GetRunStatusRunsRunIdStatusGetResponse) ContentType() string {
 	return ""
 }
 
-type CreateSecureTokenSecureTokensPostResponse struct {
+type CreateSecureLinkSecureLinksPostResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
@@ -12657,50 +13475,50 @@ type CreateSecureTokenSecureTokensPostResponse struct {
 	}
 	// JSON422 the response for an HTTP 422 `application/json` response
 	JSON422 *struct {
-		Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+		Detail CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail `json:"detail"`
 	}
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
-func (r CreateSecureTokenSecureTokensPostResponse) GetJSON201() *SecureTokenCreateResponse {
+func (r CreateSecureLinkSecureLinksPostResponse) GetJSON201() *SecureTokenCreateResponse {
 	return r.JSON201
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r CreateSecureTokenSecureTokensPostResponse) GetJSON403() *struct {
+func (r CreateSecureLinkSecureLinksPostResponse) GetJSON403() *struct {
 	Detail string `json:"detail"`
 } {
 	return r.JSON403
 }
 
 // GetJSON409 returns the response for an HTTP 409 `application/json` response
-func (r CreateSecureTokenSecureTokensPostResponse) GetJSON409() *struct {
+func (r CreateSecureLinkSecureLinksPostResponse) GetJSON409() *struct {
 	Detail string `json:"detail"`
 } {
 	return r.JSON409
 }
 
 // GetJSON413 returns the response for an HTTP 413 `application/json` response
-func (r CreateSecureTokenSecureTokensPostResponse) GetJSON413() *struct {
+func (r CreateSecureLinkSecureLinksPostResponse) GetJSON413() *struct {
 	Detail string `json:"detail"`
 } {
 	return r.JSON413
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r CreateSecureTokenSecureTokensPostResponse) GetJSON422() *struct {
-	Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+func (r CreateSecureLinkSecureLinksPostResponse) GetJSON422() *struct {
+	Detail CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail `json:"detail"`
 } {
 	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
-func (r CreateSecureTokenSecureTokensPostResponse) GetBody() []byte {
+func (r CreateSecureLinkSecureLinksPostResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r CreateSecureTokenSecureTokensPostResponse) Status() string {
+func (r CreateSecureLinkSecureLinksPostResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -12708,7 +13526,7 @@ func (r CreateSecureTokenSecureTokensPostResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r CreateSecureTokenSecureTokensPostResponse) StatusCode() int {
+func (r CreateSecureLinkSecureLinksPostResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -12716,14 +13534,14 @@ func (r CreateSecureTokenSecureTokensPostResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r CreateSecureTokenSecureTokensPostResponse) ContentType() string {
+func (r CreateSecureLinkSecureLinksPostResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
 	return ""
 }
 
-type GetSecureTokenSecureTokensSecureTokenIdGetResponse struct {
+type GetSecureLinkSecureLinksSecureLinkIdGetResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
@@ -12737,29 +13555,29 @@ type GetSecureTokenSecureTokensSecureTokenIdGetResponse struct {
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON200() *SecureTokenView {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) GetJSON200() *SecureTokenView {
 	return r.JSON200
 }
 
 // GetJSON403 returns the response for an HTTP 403 `application/json` response
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON403() *struct {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) GetJSON403() *struct {
 	Detail string `json:"detail"`
 } {
 	return r.JSON403
 }
 
 // GetJSON422 returns the response for an HTTP 422 `application/json` response
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetJSON422() *HTTPValidationError {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) GetJSON422() *HTTPValidationError {
 	return r.JSON422
 }
 
 // GetBody returns the raw response body bytes
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) GetBody() []byte {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) GetBody() []byte {
 	return r.Body
 }
 
 // Status returns HTTPResponse.Status
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) Status() string {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -12767,7 +13585,7 @@ func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) StatusCode() int {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -12775,7 +13593,7 @@ func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) StatusCode() int {
 }
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r GetSecureTokenSecureTokensSecureTokenIdGetResponse) ContentType() string {
+func (r GetSecureLinkSecureLinksSecureLinkIdGetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14077,6 +14895,44 @@ func (c *ClientWithResponses) CreateBrowserSessionBrowsersPostWithResponse(ctx c
 	return ParseCreateBrowserSessionBrowsersPostResponse(rsp)
 }
 
+// UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBodyWithResponse Upload Secure File
+//
+// **Public beta.**
+//
+// Upload one private file for a running standalone browser. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One browser can have 100 MB of files.
+//
+// Then add the file with `POST /browsers/{browser_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /browsers/{browser_id}/secure-files (the `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPost` operationId).
+func (c *ClientWithResponses) UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBodyWithResponse(ctx context.Context, browserId openapi_types.UUID, params *UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse, error) {
+	rsp, err := c.UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody(ctx, browserId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse(rsp)
+}
+
+// GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetWithResponse Get Dummy File
+//
+// **Public beta.** Get the dummy of a file of a running standalone browser. The dummy has the size of the real file and none of its content. Give it to the page in place of the real file, and do not change it.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /browsers/{browser_id}/secure-files/{file_id} (the `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet` operationId).
+func (c *ClientWithResponses) GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetWithResponse(ctx context.Context, browserId openapi_types.UUID, fileId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse, error) {
+	rsp, err := c.GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet(ctx, browserId, fileId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse(rsp)
+}
+
 // AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
 //
 // **Public beta.** A Zero Data Retention project can use only inline values here. It can also create a secure link with `browserId`.
@@ -14746,6 +15602,27 @@ func (c *ClientWithResponses) GetRunEventsRunsRunIdEventsGetWithResponse(ctx con
 	return ParseGetRunEventsRunsRunIdEventsGetResponse(rsp)
 }
 
+// UploadRunSecureFileRunsRunIdSecureFilesPostWithBodyWithResponse Upload Secure File
+//
+// **Public beta.** A Zero Data Retention project needs kept **Secrets** for a file in a run.
+//
+// Upload one private file for a running agent run. The body is the file itself, with 96 bytes to 50 MB, and the request needs a `Content-Length` header. One run can have 100 MB of files.
+//
+// Then add the file with `POST /runs/{run_id}/secure-tokens`, the category `file`, and the source `upload`, in 10 minutes.
+//
+// See [Secure files](/cloud/guides/secure-files).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /runs/{run_id}/secure-files (the `UploadRunSecureFileRunsRunIdSecureFilesPost` operationId).
+func (c *ClientWithResponses) UploadRunSecureFileRunsRunIdSecureFilesPostWithBodyWithResponse(ctx context.Context, runId openapi_types.UUID, params *UploadRunSecureFileRunsRunIdSecureFilesPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UploadRunSecureFileRunsRunIdSecureFilesPostResponse, error) {
+	rsp, err := c.UploadRunSecureFileRunsRunIdSecureFilesPostWithBody(ctx, runId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUploadRunSecureFileRunsRunIdSecureFilesPostResponse(rsp)
+}
+
 // AddRunSecureTokensRunsRunIdSecureTokensPostWithBodyWithResponse Add Secure Tokens
 //
 // **Public beta.** A Zero Data Retention project can use only inline values, and only when it kept **Secrets**.
@@ -14806,11 +15683,11 @@ func (c *ClientWithResponses) GetRunStatusRunsRunIdStatusGetWithResponse(ctx con
 	return ParseGetRunStatusRunsRunIdStatusGetResponse(rsp)
 }
 
-// CreateSecureTokenSecureTokensPostWithBodyWithResponse Create Secure Link
+// CreateSecureLinkSecureLinksPostWithBodyWithResponse Create Secure Link
 //
 // **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 //
-// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 //
 // Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 //
@@ -14818,20 +15695,20 @@ func (c *ClientWithResponses) GetRunStatusRunsRunIdStatusGetWithResponse(ctx con
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error) {
-	rsp, err := c.CreateSecureTokenSecureTokensPostWithBody(ctx, contentType, body, reqEditors...)
+// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+func (c *ClientWithResponses) CreateSecureLinkSecureLinksPostWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateSecureLinkSecureLinksPostResponse, error) {
+	rsp, err := c.CreateSecureLinkSecureLinksPostWithBody(ctx, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseCreateSecureTokenSecureTokensPostResponse(rsp)
+	return ParseCreateSecureLinkSecureLinksPostResponse(rsp)
 }
 
-// CreateSecureTokenSecureTokensPostWithResponse Create Secure Link
+// CreateSecureLinkSecureLinksPostWithResponse Create Secure Link
 //
 // **Public beta.** A Zero Data Retention project needs `browserId`, else it gets `403`.
 //
-// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-tokens/{secure_token_id}` returns a secure token for each secret, and no route returns a value.
+// Create a secure link for one or more secrets. A person opens `url` and types the values on the secure page. Then `GET /secure-links/{secure_link_id}` returns a secure token for each secret, and no route returns a value.
 //
 // Without `browserId`, give the ID in `secureTokens` of `POST /runs` or `POST /browsers` after the submit. With `browserId`, the submit links the values to that running browser.
 //
@@ -14839,16 +15716,16 @@ func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithBodyWithRespo
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Corresponds with POST /secure-tokens (the `CreateSecureTokenSecureTokensPost` operationId).
-func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithResponse(ctx context.Context, body CreateSecureTokenSecureTokensPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureTokenSecureTokensPostResponse, error) {
-	rsp, err := c.CreateSecureTokenSecureTokensPost(ctx, body, reqEditors...)
+// Corresponds with POST /secure-links (the `CreateSecureLinkSecureLinksPost` operationId).
+func (c *ClientWithResponses) CreateSecureLinkSecureLinksPostWithResponse(ctx context.Context, body CreateSecureLinkSecureLinksPostJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateSecureLinkSecureLinksPostResponse, error) {
+	rsp, err := c.CreateSecureLinkSecureLinksPost(ctx, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseCreateSecureTokenSecureTokensPostResponse(rsp)
+	return ParseCreateSecureLinkSecureLinksPostResponse(rsp)
 }
 
-// GetSecureTokenSecureTokensSecureTokenIdGetWithResponse Get Secure Tokens
+// GetSecureLinkSecureLinksSecureLinkIdGetWithResponse Get Secure Tokens
 //
 // **Public beta.**
 //
@@ -14858,13 +15735,13 @@ func (c *ClientWithResponses) CreateSecureTokenSecureTokensPostWithResponse(ctx 
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /secure-tokens/{secure_token_id} (the `GetSecureTokenSecureTokensSecureTokenIdGet` operationId).
-func (c *ClientWithResponses) GetSecureTokenSecureTokensSecureTokenIdGetWithResponse(ctx context.Context, secureTokenId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error) {
-	rsp, err := c.GetSecureTokenSecureTokensSecureTokenIdGet(ctx, secureTokenId, reqEditors...)
+// Corresponds with GET /secure-links/{secure_link_id} (the `GetSecureLinkSecureLinksSecureLinkIdGet` operationId).
+func (c *ClientWithResponses) GetSecureLinkSecureLinksSecureLinkIdGetWithResponse(ctx context.Context, secureLinkId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSecureLinkSecureLinksSecureLinkIdGetResponse, error) {
+	rsp, err := c.GetSecureLinkSecureLinksSecureLinkIdGet(ctx, secureLinkId, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse(rsp)
+	return ParseGetSecureLinkSecureLinksSecureLinkIdGetResponse(rsp)
 }
 
 // ListSessionsSessionsGetWithResponse List Sessions
@@ -15568,6 +16445,141 @@ func ParseCreateBrowserSessionBrowsersPostResponse(rsp *http.Response) (*CreateB
 
 	case rsp.StatusCode == 503:
 		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse parses an HTTP response from a UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithResponse call
+func ParseUploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse(rsp *http.Response) (*UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SecureFile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 411:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON411 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse parses an HTTP response from a GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetWithResponse call
+func ParseGetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse(rsp *http.Response) (*GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSecureFileBrowsersBrowserIdSecureFilesFileIdGetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
@@ -16811,6 +17823,104 @@ func ParseGetRunEventsRunsRunIdEventsGetResponse(rsp *http.Response) (*GetRunEve
 	return response, nil
 }
 
+// ParseUploadRunSecureFileRunsRunIdSecureFilesPostResponse parses an HTTP response from a UploadRunSecureFileRunsRunIdSecureFilesPostWithResponse call
+func ParseUploadRunSecureFileRunsRunIdSecureFilesPostResponse(rsp *http.Response) (*UploadRunSecureFileRunsRunIdSecureFilesPostResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UploadRunSecureFileRunsRunIdSecureFilesPostResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest SecureFile
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 411:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON411 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Detail string `json:"detail"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseAddRunSecureTokensRunsRunIdSecureTokensPostResponse parses an HTTP response from a AddRunSecureTokensRunsRunIdSecureTokensPostWithResponse call
 func ParseAddRunSecureTokensRunsRunIdSecureTokensPostResponse(rsp *http.Response) (*AddRunSecureTokensRunsRunIdSecureTokensPostResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -16942,15 +18052,15 @@ func ParseGetRunStatusRunsRunIdStatusGetResponse(rsp *http.Response) (*GetRunSta
 	return response, nil
 }
 
-// ParseCreateSecureTokenSecureTokensPostResponse parses an HTTP response from a CreateSecureTokenSecureTokensPostWithResponse call
-func ParseCreateSecureTokenSecureTokensPostResponse(rsp *http.Response) (*CreateSecureTokenSecureTokensPostResponse, error) {
+// ParseCreateSecureLinkSecureLinksPostResponse parses an HTTP response from a CreateSecureLinkSecureLinksPostWithResponse call
+func ParseCreateSecureLinkSecureLinksPostResponse(rsp *http.Response) (*CreateSecureLinkSecureLinksPostResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &CreateSecureTokenSecureTokensPostResponse{
+	response := &CreateSecureLinkSecureLinksPostResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -16995,7 +18105,7 @@ func ParseCreateSecureTokenSecureTokensPostResponse(rsp *http.Response) (*Create
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest struct {
-			Detail CreateSecureTokenSecureTokensPost422JSONResponseBody_Detail `json:"detail"`
+			Detail CreateSecureLinkSecureLinksPost422JSONResponseBody_Detail `json:"detail"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -17007,15 +18117,15 @@ func ParseCreateSecureTokenSecureTokensPostResponse(rsp *http.Response) (*Create
 	return response, nil
 }
 
-// ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse parses an HTTP response from a GetSecureTokenSecureTokensSecureTokenIdGetWithResponse call
-func ParseGetSecureTokenSecureTokensSecureTokenIdGetResponse(rsp *http.Response) (*GetSecureTokenSecureTokensSecureTokenIdGetResponse, error) {
+// ParseGetSecureLinkSecureLinksSecureLinkIdGetResponse parses an HTTP response from a GetSecureLinkSecureLinksSecureLinkIdGetWithResponse call
+func ParseGetSecureLinkSecureLinksSecureLinkIdGetResponse(rsp *http.Response) (*GetSecureLinkSecureLinksSecureLinkIdGetResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &GetSecureTokenSecureTokensSecureTokenIdGetResponse{
+	response := &GetSecureLinkSecureLinksSecureLinkIdGetResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}

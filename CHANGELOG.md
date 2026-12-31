@@ -2,6 +2,18 @@
 
 Changes are listed per release. Versions follow [semver](https://semver.org).
 
+## v0.8.0, 2026-12-31
+
+- Breaking: removed `CreateSecureTokenSecureTokensPost`, `CreateSecureTokenSecureTokensPostWithBody` and `GetSecureTokenSecureTokensSecureTokenIdGet` with their `WithResponse` variants, from `Client`, `ClientWithResponses` and both interfaces. Also removed `CreateSecureTokenSecureTokensPostJSONRequestBody`, `CreateSecureTokenSecureTokensPostResponse`, `GetSecureTokenSecureTokensSecureTokenIdGetResponse`, the matching `New...Request` and `Parse...Response` functions, and the 422 detail types.
+- Breaking: removed `BrowserSessionView.Secrets`, `BrowserSessionItemView.Secrets`, `SecureTokenView.Secrets` and `CreateBrowserSessionRequest.SecretBindings`. Use `SecureTokens`.
+- Breaking: `SecureTokenView.SecureTokens` changed from `*[]SecureToken` to `*[]SecureTokenView_SecureTokens_Item`, a union. Read it with `AsSecureLinkFile` and the other `As...` methods.
+- Breaking: `ClientInterface` and `ClientWithResponsesInterface` gained methods, so types that implement them must add `CreateSecureLinkSecureLinksPost`, `CreateSecureLinkSecureLinksPostWithBody`, `GetSecureLinkSecureLinksSecureLinkIdGet`, `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet`, `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody`, `UploadRunSecureFileRunsRunIdSecureFilesPostWithBody` and the `WithResponse` variants.
+- Added secure link methods `CreateSecureLinkSecureLinksPost` and `GetSecureLinkSecureLinksSecureLinkIdGet`, with request builders, `Parse...Response` functions, `CreateSecureLinkSecureLinksPostJSONRequestBody` and the response types.
+- Added secure file methods `UploadBrowserSecureFileBrowsersBrowserIdSecureFilesPostWithBody`, `UploadRunSecureFileRunsRunIdSecureFilesPostWithBody` and `GetSecureFileBrowsersBrowserIdSecureFilesFileIdGet`, with their params, response types, request builders and parsers.
+- Added the types `SecureFile`, `SecureFileBinding`, `SecureFileBindingCategory`, `SecureLinkFile`, `UploadSource` and `UploadSourceType`, and the constants `SecureFileBindingCategoryFile`, `SecureTokenFieldCategoryFile` and `UploadSourceTypeUpload`.
+- Added `FromSecureFileBinding`, `MergeSecureFileBinding` and `AsSecureFileBinding` to `BrowserSecureTokensRequest_SecureTokens_Item` and `RunSecureTokensRequest_SecureTokens_Item`, so you can add an uploaded file as a secret.
+- Doc comments for `BrowserSecureTokensRequest` and `BrowserSecureTokensResponse` now say a file has no token and is not in the `SecureTokens` list.
+
 ## v0.7.0, 2026-12-30
 
 - Breaking: `ClientInterface` and `ClientWithResponsesInterface` gained methods, so types that implement them must add `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPost`, `AddBrowserSecureTokensBrowsersBrowserIdSecureTokensPostWithBody` and the `WithResponse` variants.
